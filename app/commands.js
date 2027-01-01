@@ -33,7 +33,7 @@
 import { dxfVersion } from './dxfver.js';   // MW.1255
 import {
   TAU, dist, angleOf, polar, normAngle, deg, rad, mTranslate, mRotate, mScale, mAbout, mMirror, mMul, mApply, normTag,
-  txEntity, offsetEntity, extendEntity, trimSplit, trimReach, extendReach, extendsStart, endless, pieceAt, pieceEntity, trimResult, pathCrossings, extensionPart, inWindow, fenceHits, stretchEntity, joinEntities, breakEntity, lengthenEntity, curveLength, paramOn, pathOf, revcloud, entityArea, polygonMeasure, intersect, cornerTarget, filletPair, chamferPair, polyCorners, explodeEntity, entityBounds, validBounds, prims, primPoint, bulgeArc,
+  txEntity, segmentWidths, offsetEntity, extendEntity, trimSplit, trimReach, extendReach, extendsStart, endless, pieceAt, pieceEntity, trimResult, pathCrossings, extensionPart, inWindow, fenceHits, stretchEntity, joinEntities, breakEntity, lengthenEntity, curveLength, paramOn, pathOf, revcloud, entityArea, polygonMeasure, intersect, cornerTarget, filletPair, chamferPair, polyCorners, explodeEntity, entityBounds, validBounds, prims, primPoint, bulgeArc,
   unitDir, distToPrim, UNBOUNDED, resolveDeferred, insertMatrix, mInverse,
 } from './geom.js';
 import * as Arcs from './arcs/arcs.js';
@@ -50,7 +50,8 @@ import { ensureLibraryBlock, libraryAttrs, stretchRefused } from './libplace.js'
 import { Clipboard, makeClip, basePoint, pastePreview, pasteClip, pasteScale, pasteMatrix } from './clipboard.js';
 import { wblockDoc } from './wblock.js';
 import { colorFields } from './book-color.js';   // FX.860: a new object made from another takes its color book name too
-import { withPlain } from './mtext.js';
+import { withPlain, plainOf, hasFormatting } from './mtext.js';
+import { isShapeFont } from './shx-text.js';
 import * as TS from './textstyles.js';
 import { listStyles, currentName, styleOf, setCurrent, saveStyle, renameStyle, deleteStyle, applyStyle, differences, findName } from './dimstyles.js';
 import { scalesOf, parseRatio, scaleLine, addScale, editScale, deleteScale, resetScales, ratioName, nOfScale } from './scales.js';
@@ -86,6 +87,7 @@ import { installLayerTools } from './layertools.js';
 import { installLayerMove } from './layermove-cmds.js';   // 0.15 VX.2: LAYMCH, COPYTOLAYER
 import { installProps } from './propcmds.js';
 import { installWorkspaceCommands } from './workspace-cmd.js';
+import { purgeLine } from './purge-line.js';   // -PURGE with its answers from a routine or a script
 import { installLisp } from './lisp/install.js';
 import { isXrefRoot } from './xref.js';
 import { layerForNew } from './kind-layers.js';   // MW.71
@@ -139,7 +141,7 @@ export function pointWord(text) {
 
 export class Cancel extends Error { constructor() { super('Cancel'); } }
 const VIEW_CMDS = new Set(['ZOOM', 'PAN']);   // s-3283: these run inside a waiting command
-const TRANSPARENT = new Set(['ZOOM', 'PAN', 'OSNAP', 'SETVAR', 'HELP', 'REGEN', 'OSOPTIONS', 'DYNPIFORMAT', 'DYNPICOORDS']);   // s-3287: what 'NAME may run (and any setting's name)
+const TRANSPARENT = new Set(['ZOOM', 'PAN', 'OSNAP', '-OSNAP', 'ORTHO', 'SNAP', 'REDRAW', 'SETVAR', 'HELP', 'REGEN', 'OSOPTIONS', 'DYNPIFORMAT', 'DYNPICOORDS']);   // s-3287: what 'NAME may run (and any setting's name)
 
 const fmt = (n) => (Math.abs(n) < 1e-10 ? '0' : Number(n.toFixed(4)).toString());
 
@@ -172,10 +174,10 @@ export class Engine {
     if (VIEW_CMDS.has(cmd.name) && this.running && !VIEW_CMDS.has(this.running) && this.canTransparent) return this.transparent(cmd.name);
     if (this.running) { const view = this.escapeView() ? this.viewDone : null; if (view) await view; this.escape(); await this.done; }
     this.fromScript = fromScript;
-    if (!cmd.noRepeat) this.last = cmd.name;
+    if (!cmd.noRepeat) this.last = /^[_.']*-/.test(name) ? String(name).toUpperCase().replace(/^[_.']+/, '') : cmd.name;   // -INSERT again, not INSERT
     this.running = cmd.name;
     this.rawReset();   // MW.411
-    this.invoked = String(name).toUpperCase();   // as typed: -HATCH is the command line only, HATCH opens its panel
+    this.invoked = String(name).toUpperCase().replace(/^[_.']+(?=-)/, '');   // as typed (_.-HATCH is -HATCH): -HATCH is the command line only, HATCH opens its panel
     this.host.onCommand?.(cmd.name);
     if (!cmd.quiet) this.host.print(t('cmd.echo', { name: cmd.name }));   // MW.179: an internal step (the right-button drag) is not echoed
     const mark = this.doc.mark();
@@ -1019,6 +1021,7 @@ export function lookup(name) {
   const dashed = raw.replace(/^[_.']+/, '');
   if (dashed.startsWith('-') && COMMANDS.has(dashed)) return COMMANDS.get(dashed);   // s-3253: _.-LAYER
   if (raw === '-PU') return COMMANDS.get('-PURGE');   // MW.1255: PU's dashed form asks nothing, unlike PU
+  if (dashed === '-OS') return COMMANDS.get('-OSNAP');
   const u = raw.replace(/^[_.'-]+/, '');
   return COMMANDS.get(u) || COMMANDS.get(ALIASES.get(u));
 }
@@ -1076,6 +1079,13 @@ def('LINE', ['L'], async (c) => {
   }
 }, { helpKey: 'cmd.line.straight_segments_each_own' });
 
+/** PLINE's Width (half = 1) and Halfwidth (half = 2): the starting and the ending width, typed or picked from `base`. → [start, end], both full widths */
+async function askWidths(c, half, base, now) {
+  const ask = async (key, def) => { for (;;) { const v = await c.distance(t(key), { base, default: def / half }); if (v >= 0) return v * half; c.print(t('cmd.pline.width_negative')); } };
+  const a = await ask(half === 2 ? 'cmd.pline.halfwidth_start' : 'cmd.pline.width_start', now);
+  return [a, await ask(half === 2 ? 'cmd.pline.halfwidth_end' : 'cmd.pline.width_end', a)];
+}
+
 def('PLINE', ['PL'], async (c) => {
   let start;
   for (;;) {   // PLAN2D.6: Fill on the first prompt too (a closed polyline gets the fill; fill-edit.js)
@@ -1087,6 +1097,8 @@ def('PLINE', ['PL'], async (c) => {
   let elevSaid = false;   // s-3341: a polyline lies flat, at the first point's height
   let mode = 'line';
   let closed = false;
+  let sw = 0, ew = 0;   // Width, Halfwidth: the next segment's; the ones after it go on with its ending width
+  const wide = (p) => { if (sw > 0 || ew > 0) { p.sw = sw; p.ew = ew; } else { delete p.sw; delete p.ew; } return p; };
   const tangent = () => {   // direction at the end of the last segment
     if (pts.length < 2) return null;
     const p = pts[pts.length - 2], q = pts[pts.length - 1];
@@ -1100,29 +1112,31 @@ def('PLINE', ['PL'], async (c) => {
     let phi = normAngle(angleOf(p, q) - t); if (phi > Math.PI) phi -= TAU;
     return Math.tan(phi / 2);
   };
-  const shape = (extra) => ({ type: 'poly', closed: false, pts: extra ? [...pts.slice(0, -1), { ...pts[pts.length - 1], b: extra.b }, { x: extra.x, y: extra.y, b: 0 }] : pts });
-  const finish = () => { if (pts.length >= 2) addFilledShape(c, ent(c, { type: 'poly', pts, closed, ...zOf('z', start.z) }), 'PLINE'); };   // PLAN2D.6: a closed one takes the fill that was set
+  const shape = (extra) => ({ type: 'poly', closed: false, ...segmentWidths([...pts.slice(0, -1), wide({ ...pts[pts.length - 1], b: extra.b }), { x: extra.x, y: extra.y, b: 0 }], false) });
+  const finish = () => { if (pts.length >= 2) addFilledShape(c, ent(c, { type: 'poly', ...segmentWidths(pts, closed), closed, ...zOf('z', start.z) }), 'PLINE'); };   // PLAN2D.6: a closed one takes the fill that was set
   try { for (;;) {
     const last = pts[pts.length - 1];
     c.engine.chain = mode === 'line' ? pts : null;   // EG.54: the points so far, for the ghost of the next one
     c.preview((cur) => [shape({ x: cur.x, y: cur.y, b: mode === 'arc' ? arcBulge(last, cur) : 0 })]);
     const options = mode === 'line'
-      ? [opt('A', 'Arc'), ...(pts.length > 2 ? [opt('C', 'Close')] : []), opt('U', 'Undo'), fillOption()]
-      : [opt('L', 'Line'), ...(pts.length > 2 ? [opt('CL', 'CLose')] : []), opt('U', 'Undo'), fillOption()];
+      ? [opt('A', 'Arc'), ...(pts.length > 2 ? [opt('C', 'Close')] : []), opt('H', 'Halfwidth'), opt('U', 'Undo'), opt('W', 'Width'), fillOption()]
+      : [opt('L', 'Line'), ...(pts.length > 2 ? [opt('CL', 'CLose')] : []), opt('H', 'Halfwidth'), opt('U', 'Undo'), opt('W', 'Width'), fillOption()];
     const p = await c.point(mode === 'line' ? t('cmd.line.specify_next_point') : t('cmd.pline.specify_endpoint_arc'), { base: last, options, none: true });
     if (!p) break;
     if (p.option === 'F') { c.preview(null); await askFillStyle(c); continue; }   // PLAN2D.6
     if (p.option === 'A') { mode = 'arc'; continue; }
     if (p.option === 'L') { mode = 'line'; continue; }
-    if (p.option === 'U') { if (pts.length > 1) { pts.pop(); pts[pts.length - 1].b = 0; c.engine.lastPoint = pts[pts.length - 1]; } continue; }
+    if (p.option === 'W' || p.option === 'H') { [sw, ew] = await askWidths(c, p.option === 'H' ? 2 : 1, last, sw); continue; }
+    if (p.option === 'U') { if (pts.length > 1) { pts.pop(); const q = pts[pts.length - 1]; q.b = 0; sw = q.sw || 0; ew = q.ew || 0; c.engine.lastPoint = q; } continue; }
     if (p.option === 'C' || p.option === 'CL') {
       if (mode === 'arc') last.b = arcBulge(last, pts[0]);
-      closed = true; break;
+      wide(last); closed = true; break;
     }
     if (dist(last, p) < 1e-12) continue;
     if (p.z !== undefined && Math.abs(p.z - (start.z || 0)) > 1e-12 && !elevSaid) { elevSaid = true; c.print(t('cmd.point3.elevation')); }
     last.b = mode === 'arc' ? arcBulge(last, p) : 0;
-    pts.push({ x: p.x, y: p.y, b: 0 });
+    wide(last); sw = ew;
+    pts.push(wide({ x: p.x, y: p.y, b: 0 }));
   } } catch (err) {
     if (err instanceof Cancel) finish();   // s-3283: Esc (or another command) keeps the segments already placed, as LINE does
     throw err;
@@ -1662,15 +1676,38 @@ def('HATCH', ['H', 'BH', 'BHATCH', '-HATCH'], async (c) => {
 
 // ---- STYLE: text styles (0.9 FX.92; textstyles.js) — the dialog, or -STYLE on the command line ----
 
+/**
+ * -STYLE answered with a name, the order scripts and routines use: font, height, width factor, oblique angle, backwards, upside down and, for an SHX
+ * font (or none: the built-in face stands for txt), vertical. The style is made, or changed with its text, and becomes the current one. What a
+ * routine leaves out keeps its value (`rest`); with nothing changed the style and its text stay as they are.
+ */
+async function textStyleInOrder(c, name) {
+  const doc = c.doc, had = TS.styleOf(doc, name), s = had || TS.styleOf(doc, TS.currentName(doc));
+  const font = String(await c.string(t('cmd.style.font.ask'), { default: s.font || undefined, rest: true }) ?? '').trim() || s.font || '';
+  const first = font.split(',')[0].replace(/^.*[\\/]/, '').trim();
+  const h = await c.distance(t('cmd.mtext.height'), { default: s.h, rest: true });
+  let wf = null;
+  while (!(wf >= 0.1 && wf <= 10) && (wf === null || wf !== s.wf)) {   // a file's style may have a factor past the limits: Enter keeps it
+    if (wf !== null) c.print(t('cmd.style.width.range')); wf = await c.number(t('cmd.style.width.ask'), { default: s.wf, rest: true }); }
+  const obl = await c.number(t('cmd.style.oblique.ask'), { default: +deg(s.obl).toFixed(8), rest: true });
+  const yes = async (key) => kw(await c.keyword(t(key), { options: [opt('Y', 'Yes'), opt('N', 'No')], default: 'N', rest: true }), 'N') === 'Y';
+  const turned = [await yes('cmd.style.backwards'), await yes('cmd.style.upside'), (!first || isShapeFont(first)) && await yes('cmd.style.vertical')];
+  if (turned.includes(true)) c.print(t('cmd.style.noturn'));
+  if (!had) { const r = TS.newStyle(doc, name, TS.currentName(doc)); if (r.error) { c.print(t('tstyle.err.' + r.error)); return; } }
+  const patch = { ...(font !== (s.font || '') ? { font: first } : {}), ...(h !== s.h ? { h } : {}), ...(wf !== s.wf ? { wf } : {}), ...(Math.abs(rad(obl) - s.obl) > 1e-9 ? { obl: rad(obl) } : {}) };
+  const r = Object.keys(patch).length ? TS.modifyStyle(doc, name, patch) : null, now = TS.setCurrent(doc, name);
+  c.print(!had ? t('tstyle.made', { name: now.name }) : r ? t('tstyle.modified', { name: r.name, n: r.n }) : t('tstyle.now_current', { name: now.name }));
+}
 async function textStyleLine(c) {
   const doc = c.doc;
   const show = () => { for (const r of TS.listStyles(doc)) c.print('  ' + (r.current ? '* ' : '  ') + r.name + '  ' + t('tstyle.summary', { font: r.font || t('tstyle.builtin'), h: r.h ? fmt(r.h) : t('tstyle.ask'), wf: fmt(r.wf), obl: fmt(deg(r.obl)) }) + '  ' + t('tstyle.uses', { n: r.uses })); };
   const fail = (r) => { if (r.error) c.print(t('tstyle.err.' + r.error, { uses: r.uses })); return !r.error; };
   show();
   for (;;) {
-    const k = await c.keyword(t('cmd.style.option'), { options: [opt('C', t('cmd.style.current')), opt('N', t('cmd.style.new')), opt('F', t('cmd.style.font')), opt('H', t('opt.height')), opt('W', t('cmd.style.width')), opt('O', t('cmd.style.oblique')), opt('D', t('cmd.style.delete')), opt('L', t('cmd.style.list'))], none: true });
+    const k = await c.keyword(t('cmd.style.option'), { options: [opt('C', t('cmd.style.current')), opt('N', t('cmd.style.new')), opt('F', t('cmd.style.font')), opt('H', t('opt.height')), opt('W', t('cmd.style.width')), opt('O', t('cmd.style.oblique')), opt('D', t('cmd.style.delete')), opt('L', t('cmd.style.list'))], none: true, accept: (x) => x });
     const o = k?.option;
     if (!o) return;
+    if (o === '_typed') { await textStyleInOrder(c, k.value); return; }   // no option: a style's name
     if (o === 'L') { show(); continue; }
     const name = async (prompt, dflt) => (await c.string(prompt, dflt ? { default: dflt } : {})).trim();
     if (o === 'N') { const n = await name(t('cmd.style.name.new')); if (n && fail(TS.newStyle(doc, n, TS.currentName(doc)))) c.print(t('tstyle.made', { name: n })); continue; }
@@ -1699,16 +1736,32 @@ def('-STYLE', [], (c) => textStyleLine(c), { noRepeat: true, keepSelection: true
 
 const MTEXT_JUST = { TL: ['left', 'top'], TC: ['center', 'top'], TR: ['right', 'top'], ML: ['left', 'middle'], MC: ['center', 'middle'], MR: ['right', 'middle'], BL: ['left', 'bottom'], BC: ['center', 'bottom'], BR: ['right', 'bottom'] };
 
-/** The text's words: the host's in-place editor, or lines typed at the command line (an empty line ends). → patch | null */
+/**
+ * Does the routine, script or button that runs this give the words? In a script a next line that starts with a command is that command, unless
+ * an empty line follows it soon, as after words ("Line to be removed").
+ */
+function wordsGiven(c) {
+  const button = !!c.engine.ahead?.button, next = (c.engine.ahead?.() || []).filter((a) => a !== null && a !== undefined), [a, b] = next;
+  if (button && (a === '' || a === '\\')) return false;   // an Enter or a pause in a toolbar button is no word: the box opens
+  if (!next.length || !(button || c.engine.fromScript) || typeof a !== 'string' || !(lookup(a) || c.engine.variableCommand?.(a))) return next.length > 0;
+  if (button) return next.length === 2 && b === '';   // "…;Line;;": the word, and the Enter that ends the text. Anything more is the next command
+  return !/^['._]/.test(a) && !/^([@#*]?-?[\d.]+[,<].*|_?(ALL|L|LAST|P|PREVIOUS))$/i.test(String(b)) && next.includes('');
+}
+
+/** The text's words: the host's in-place editor, or lines typed at the command line (an empty line ends), as a routine, script or button does. → patch | null */
 async function textWords(c, e) {
-  if (c.host.editText) return c.host.editText(e);
+  const given = wordsGiven(c);
+  if (c.host.editText && !given) return c.host.editText(e);
   const lines = [];
   for (;;) {
     const line = await c.string(lines.length ? t('cmd.mtext.more') : t('cmd.mtext.enter'), { raw: true });
     if (!line) break;
     lines.push(line);
   }
-  return lines.length ? { s: lines.join('\n') } : null;
+  if (!lines.length) return null;
+  const s = lines.join('\n');
+  if (!given) return { s };
+  return { s: plainOf(s), ...(hasFormatting(s) ? { mt: lines.join('\\P') } : {}) };   // the codes of a routine's text: \\P a new line, {\\C1;…} red
 }
 mleaderHooks.words = textWords;   // MW.1204: LEADER (leader-cmd.js) takes its note through the same entry
 
@@ -1888,7 +1941,7 @@ def('MLEADER', ['MLD', 'MLEAD'], async (c) => {
   if (!String(made.s).trim()) c.print(t('cmd.mld.notext'));
 }, { helpKey: 'cmd.mld.help' });
 
-def('TEXTEDIT', ['ED', 'DDEDIT'], async (c) => {
+def('TEXTEDIT', ['ED', 'DDEDIT', 'MTEDIT'], async (c) => {
   const pre = [...c.host.selection].map((id) => c.doc.get(id)).filter((e) => (e?.type === 'text' || e?.type === 'mleader' || e?.type === 'tolerance') && c.doc.editable(e));
   const once = pre.length > 0;   // started on selected text (a double-click): edit that, then end
   c.host.setSelection(new Set());
@@ -1921,10 +1974,19 @@ def('TEXTEDIT', ['ED', 'DDEDIT'], async (c) => {
 
 // ---- modify ----
 
+/** A change that erases: what it takes away, also what goes with the objects themselves, is kept for OOPS (oops-cmd.js). */
+function erasing(doc, label, fn) {
+  const last = doc.undoStack[doc.undoStack.length - 1], map = doc.space, out = doc.change(label, fn), step = doc.undoStack[doc.undoStack.length - 1];
+  const gone = step && step !== last ? step.ops.filter((op) => op.map === map && op.before && !op.after && !map.has(op.id)) : [];
+  // the block of a table or an array goes in the same step
+  if (gone.length) doc.erased = { map, gone, blocks: step.ops.filter((op) => op.block !== undefined && op.before && !op.after).map((op) => op.before) };
+  return out;
+}
+
 def('ERASE', ['E', 'DELETE'], async (c) => {
   const ids = await c.select();
   if (!ids.size) return;
-  c.doc.change('ERASE', () => { for (const id of ids) c.doc.remove(id); });
+  erasing(c.doc, 'ERASE', () => { for (const id of ids) c.doc.remove(id); });
   c.host.setSelection(new Set());
   c.print(ids.size + ' erased');
 }, { helpKey: 'cmd.erase.remove_objects' });
@@ -4087,7 +4149,7 @@ def('BLOCK', ['B', 'BMAKE'], async (c) => {
   if (src.some((e) => e.type === 'viewport')) { c.print(t('cmd.block.viewport_cannot_go_block')); return; }
   if (src.some((e) => e.type === 'insert' && (e.block === name || nests(c.doc, e.block, name)))) { c.print(t('cmd.block.block_cannot_contain_itself')); return; }
   const { entities: plain, attdefs } = splitAttdefs(src);
-  c.doc.change('BLOCK', () => {
+  erasing(c.doc, 'BLOCK', () => {
     const blk = c.doc.defineBlock({ name, base: P(base), entities: plain, attdefs });
     for (const e of src) c.doc.remove(e.id);
     c.doc.add(ent(c, { type: 'insert', block: name, x: base.x, y: base.y, sx: 1, sy: 1, rot: 0, ...(attdefs.length ? { attrs: defaultAttrs(blk) } : {}) }));
@@ -4138,7 +4200,7 @@ def('WBLOCK', ['W', '-WBLOCK'], async (c) => {
     const list = [...ids].map((id) => doc.get(id)).filter((e) => e && e.type !== 'viewport');
     const bname = validBlockName(built.doc.meta.name) ? built.doc.meta.name : 'WBLOCK';
     const clash = after === 'C' && doc.blocks.has(bname);
-    doc.change('WBLOCK', () => {
+    erasing(doc, 'WBLOCK', () => {
       if (after === 'C' && !clash) {
         const { entities: plain, attdefs } = splitAttdefs(list);
         const blk = doc.defineBlock({ name: bname, base: P(base), entities: plain, attdefs });
@@ -4574,6 +4636,7 @@ function nests(doc, inner, name, depth = 0) {
 export const namedBlocks = (doc) => [...doc.blocks.keys()].filter((n) => !n.startsWith('*')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
 def('INSERT', ['I', 'DDINSERT'], async (c) => {
+  const line = String(c.engine.invoked || '').startsWith('-');   // -INSERT, and INSERT in a routine: the scales and the rotation come after the point
   const names = namedBlocks(c.doc);
   if (!names.length) c.print(t('cmd.insert.drawing_has_no_blocks'));
   let name, scale = null, attrs = null, libItem = null;
@@ -4606,7 +4669,7 @@ def('INSERT', ['I', 'DDINSERT'], async (c) => {
     else c.print(t('cmd.insert.noblock', { name, list: (names.slice(0, 30).join(', ') || t('cmd.none')) + (names.length > 30 ? ' …' : '') }));
   }
   c.engine.lastBlock = name;
-  const placed = await placeBlock(c, name, { scale, attrs });
+  const placed = await placeBlock(c, name, { scale, attrs, line });
   if (placed && libItem) c.host.libraryPlaced?.(libItem, placed);
 }, { helpKey: 'cmd.insert.help' });
 
@@ -4620,26 +4683,35 @@ def('LIBRARY', ['LIB'], async (c) => {
  * (definitions that are not constant or preset), each with its default. → the new insert, or null.
  */
 export const insertHooks = { suggest: null };   // ORS.24: (c, name) → null | { option, run() } — places where the block's neighbors repeat (smartblocks-cmd.js)
-export async function placeBlock(c, name, { scale = null, attrs = null, rot: rot0 = 0, layer = null } = {}) {   // MW.238: a tool palette's own rotation and layer
+export async function placeBlock(c, name, { scale = null, attrs = null, rot: rot0 = 0, layer = null, line = false } = {}) {   // MW.238: a tool palette's own rotation and layer
   const blk = c.doc.blocks.get(name);
   const sug = insertHooks.suggest ? insertHooks.suggest(c, name) : null;   // ORS.24
   // FX.839: every INSERT starts at rotation 0 and scale 1 (a drafter does not keep a record of the last angle); what is typed with S / R lasts to the end of this command only
-  let sc = scale ?? 1, rot = normAngle(rot0 || 0);
+  let sc = scale ?? 1, rot = normAngle(rot0 || 0), scY = null, given = '';
   const values = { ...defaultAttrs(blk), ...(attrs || {}) };
   for (;;) {
     c.preview((cur) => [{ type: 'insert', layer: layer || c.doc.current.layer, block: name, x: cur.x, y: cur.y, sx: sc, sy: sc, rot, attrs: values }]);
     const p = await c.point(t('cmd.pasteclip.specify_insertion_point'), { options: [opt('S', 'Scale'), opt('R', 'Rotate'), ...(sug && sug.count() ? [sug.option] : [])] });
     if (sug && p.option === sug.option.key) { const made = await sug.run(); if (made) return made; continue; }   // ORS.24
-    if (p.option === 'S') { const v = await c.number(t('cmd.scale.specify_scale_factor'), { default: sc }); if (v) sc = v; continue; }
-    if (p.option === 'R') { const a = await c.angle(t('cmd.mtext.rot'), { default: rot, ucs: true }); rot = normAngle(a ?? 0); continue; }
+    if (p.option === 'S') { const v = await c.number(t('cmd.scale.specify_scale_factor'), { default: sc }); if (v) sc = v; given += 'S'; continue; }
+    if (p.option === 'R') { const a = await c.angle(t('cmd.mtext.rot'), { default: rot, ucs: true }); rot = normAngle(a ?? 0); given += 'R'; continue; }
+    if (line) {   // in the order scripts and routines answer: X scale, Y scale, rotation; what S or R gave before the point is not asked again
+      const show = () => c.preview(() => [{ type: 'insert', layer: layer || c.doc.current.layer, block: name, x: p.x, y: p.y, sx: sc, sy: scY ?? sc, rot, attrs: values }]);
+      const factor = async (key, def) => { for (;;) { show(); const v = await c.number(t(key), { default: def, rest: true }); if (v) return v; c.print(t('dsmall.minsert.err.scale')); } };
+      if (!given.includes('S')) {   // a file in other units: the factors count on top of its own scale
+        const unit = sc, x = await factor('cmd.insert.xscale', 1);
+        sc = x * unit; scY = (await factor('cmd.insert.yscale', x)) * unit;
+      }
+      if (!given.includes('R')) { rot = normAngle(rot0 || activeUcs(c.doc)?.ang || 0); show(); rot = normAngle((await c.angle(t('cmd.mtext.rot'), { default: rot, base: p, ucs: true, rest: true })) ?? 0); }   // 0 is along the UCS, typed or not
+    }
     c.preview(null);
     for (const d of blk?.attdefs || []) {
-      if (d.constant || d.preset) continue;
+      if (d.constant || d.preset || (line && c.engine.attreq === 0)) continue;   // a routine's (setvar "ATTREQ" 0): the defaults, unasked
       const shown = d.ml ? mlOut(values[d.tag] ?? '') : values[d.tag];   // MW.1462: a multiline value shows its breaks as \P
       const v = await c.string('Enter ' + (d.prompt || d.tag).replace(/[:\s]+$/, '') + ' (' + d.tag + ')', { default: shown || undefined });
       values[d.tag] = d.ml ? (v.trim() === '' || v === shown ? values[d.tag] ?? '' : mlIn(v.trim())) : oneLine(v.trim() === '' ? values[d.tag] ?? '' : v.trim());
     }
-    const e = ent(c, { type: 'insert', block: name, x: p.x, y: p.y, sx: sc, sy: sc, rot, ...(layer ? { layer } : {}) });
+    const e = ent(c, { type: 'insert', block: name, x: p.x, y: p.y, sx: sc, sy: scY ?? sc, rot, ...(layer ? { layer } : {}) });
     if (blk?.attdefs?.length || Object.keys(values).length) e.attrs = values;
     return c.add(e);
   }
@@ -4708,8 +4780,9 @@ async function libraryBlock(c) {
   return { name: r.name, item: pick.item, attrs: libraryAttrs(c.doc.blocks.get(r.name), nextNumber(c.doc)) };
 }
 
-/** PURGE as it always was (-PURGE, scripts, macros): unused block definitions, no questions. */
-function purgeBlocks(c) {
+/** PURGE as it always was (-PURGE, scripts, macros): unused block definitions, no questions; a routine or script may say what to purge. */
+async function purgeBlocks(c) {
+  if (await purgeLine(c)) return;
   let n = 0;
   c.doc.change('PURGE', () => {
     // a block used only by unused blocks goes too: repeat until nothing changes
@@ -4721,10 +4794,10 @@ function purgeBlocks(c) {
   c.print(n ? t('cmd.purge.removed', { n }) : t('cmd.purge.none'));
 }
 def('PURGE', ['PU'], async (c) => {   // MW.1255: typed or picked by a person = the list with a tick each (purge-ui.js)
-  if (c.engine.fromScript || !c.host.purgeDialog) { purgeBlocks(c); return; }
+  if (c.engine.fromScript || c.engine.ahead || !c.host.purgeDialog) { await purgeBlocks(c); return; }   // ahead: a LISP routine or a toolbar button
   await c.host.purgeDialog();
 }, { noRepeat: true, keepSelection: true, helpKey: 'purgeui.help' });
-def('-PURGE', ['-PU'], async (c) => { purgeBlocks(c); }, { noRepeat: true, keepSelection: true, helpKey: 'cmd.purge.remove_block_definitions_nothing' });
+def('-PURGE', ['-PU'], purgeBlocks, { noRepeat: true, keepSelection: true, helpKey: 'cmd.purge.remove_block_definitions_nothing' });
 
 // ---- layouts and plotting ----
 
@@ -5001,7 +5074,9 @@ def('SHORTCUTS', ['KEYS'], async (c) => {
 }, { noRepeat: true, keepSelection: true, helpKey: 'keys.help' });
 
 // ---- OSNAP / DDOSNAP / SHORTCUTMENU: the object snap menu by name (desktop report 2026-11-05) ----
-def('OSNAP', ['DDOSNAP', 'OSNAPSETTINGS', 'SHORTCUTMENU'], async (c) => {
+def('OSNAP', ['OS', 'DDOSNAP', 'OSNAPSETTINGS', 'SHORTCUTMENU'], async (c) => {
+  const line = COMMANDS.get('-OSNAP');
+  if (line?.given?.(c.engine)) return line.fn(c);   // drafting-line-cmd.js
   if (!c.host.openSnapKinds) { c.print(t('cmd.osnap.browser')); return; }
   c.host.openSnapKinds();
 }, { noRepeat: true, keepSelection: true, helpKey: 'cmd.osnap.help' });
@@ -5540,9 +5615,9 @@ def('UNDO', ['U'], async (c) => { if (c.doc.undoStack[c.doc.undoStack.length - 1
 def('REDO', [], async (c) => { const l = c.doc.redo(); c.print(l ? 'Redid ' + l : t('cmd.redo.nothing_redo')); }, { noRepeat: true, noSquash: true, helpKey: 'cmd.redo.redo_what_was_undone' });   // noSquash: the step put back keeps the name of the command that made it
 def('LAYER', ['LA', 'DDLMODES', 'LAYERPALETTE', 'CLASSICLAYER'], async (c) => { if (c.host.layerManager) await c.host.layerManager(); else c.host.showLayers?.(); }, { noRepeat: true, keepSelection: true, helpKey: 'cmd.layer.manager' });   // 0.9.1: the Layer manager dialog
 def('LAYERPANEL', [], async (c) => { c.host.showLayers?.(); }, { noRepeat: true, keepSelection: true, helpKey: 'cmd.layer.show_layers_panel' });
-def('NEW', [], async (c) => { await c.host.newDrawing?.(); }, { noRepeat: true, helpKey: 'cmd.new.start_new_drawing' });
+def('NEW', ['QNEW'], async (c) => { await c.host.newDrawing?.(); }, { noRepeat: true, helpKey: 'cmd.new.start_new_drawing' });
 def('CLOSE', [], async (c) => { if (c.host.tabs) { if (await c.host.tabs.close(c.host.tabs.active)) c.print(t('cmd.close.done')); } }, { noRepeat: true, helpKey: 'cmd.close.help' });   // 0.12 FX.666 (m-1711): close the open drawing (asks about unsaved changes; the last one becomes a new empty drawing)
-def('CLOSEALL', [], async (c) => {   // MW.1215: close every open drawing (doctabs.js closeAll)
+def('CLOSEALL', ['QUIT', 'EXIT'], async (c) => {   // MW.1215: close every open drawing (doctabs.js closeAll)
   if (!c.host.tabs) return;
   if (c.host.opening?.()) { c.print(t('cmd.closeall.opening')); return; }   // a file still being read is not closed half-read
   const r = await c.host.tabs.closeAll();

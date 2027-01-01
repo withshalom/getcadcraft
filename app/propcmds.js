@@ -20,7 +20,7 @@ import { parseColor } from './color-dialog.js';
 import { linetypeNames, ltLabel, lwLabel, LINEWEIGHTS } from './linetypes.js';
 import { readLength, readNumber, unitsOf } from './units.js';
 
-const ACI_NAME_KEYS = ['app.aci.red', 'app.aci.yellow', 'app.aci.green', 'app.aci.cyan', 'app.aci.blue', 'app.aci.magenta', 'app.ink_black_white', 'app.aci.gray', 'app.light_gray'];
+export const ACI_NAME_KEYS = ['app.aci.red', 'app.aci.yellow', 'app.aci.green', 'app.aci.cyan', 'app.aci.blue', 'app.aci.magenta', 'app.ink_black_white', 'app.aci.gray', 'app.light_gray'];
 const THICK_TYPES = new Set(['line', 'circle', 'arc', 'poly', 'point', 'text']);   // as the Properties panel (propdefs.js TH_TYPES)
 const same = (a, b) => a.toUpperCase() === b.toUpperCase();
 const without = (e, k) => { const o = { ...e }; delete o[k]; return o; };
@@ -109,10 +109,10 @@ const CHANGES = {
 };
 
 /** The objects to change: the selection, without what is on a locked layer (said). Fixed here, so moving them onto a locked layer does not stop the next option. */
-async function changeable(c) {
+export async function changeable(c, prompt) {
   const locked = (id) => { const e = c.doc.get(id); return !!e && !c.doc.editable(e); };
   let n = [...c.host.selection].filter(locked).length;   // select() takes these out of a selection made beforehand
-  const picked = await c.select();
+  const picked = await c.select(prompt);
   const ids = [...picked].filter((id) => c.doc.get(id) && !locked(id));
   n += [...picked].filter(locked).length;
   if (n) c.print(t('props.locked', { n }));

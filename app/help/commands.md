@@ -27,9 +27,10 @@ Aliases: `L`. Straight segments, each its own object.
 Aliases: `PL`. One polyline of line and arc segments.
 
 - `Specify start point`
-- `Specify next point [Arc/Close/Undo/Fill]` (Close once there are two segments)
+- `Specify next point [Arc/Close/Halfwidth/Undo/Width/Fill]` (Close once there are two segments)
+- `W` (Width) asks `Specify starting width` and `Specify ending width <starting width>` for the next segment; the ones after it go on with the ending width. `H` (Halfwidth) asks for half of each, from the center line to the edge. An arrow: `W`, `0`, `2`, then its end point. Every new polyline starts with no width; {{cmd:PEDIT}} gives a finished one a width.
 - `F` (Fill): None, Solid, Hatch, Brick or Timber, as WALL's fill option. A polyline you close gets that fill as its own: see {{cmd:SHAPEFILL}}. The fill stays set for the next shapes.
-- `A` switches to arcs: `Specify endpoint of arc [Line/CLose/Undo]`. Each arc continues tangent to the segment before. `L` goes back to lines, `CL` closes with an arc.
+- `A` switches to arcs: `Specify endpoint of arc [Line/CLose/Halfwidth/Undo/Width]`. Each arc continues tangent to the segment before. `L` goes back to lines, `CL` closes with an arc.
 - Enter ends; the polyline stays open. {{key:Esc}}, or starting another command, also ends it and keeps the segments already placed.
 - The zoom buttons and menu entries work in the middle of any command: the view changes and the command goes on. {{key:Esc}} during a zoom window ends only the zoom.
 
@@ -147,6 +148,24 @@ Aliases: `PO`; or {{ui:Draw}} › {{ui:More}} › {{ui:Point}}. Point objects, o
 
 - `Specify a point`
 
+### DONUT
+
+Aliases: `DO`, `DOUGHNUT`. {{cmd:DONUT}} draws filled rings.
+
+- `Specify inside diameter of donut <0.5>`, `Specify outside diameter of donut <1>`: type them, or click two points. An inside diameter of `0` gives a filled dot.
+- `Specify center of donut`: one donut for each point, until {{key:Enter}}. The two diameters stay set for the next time.
+
+A donut is a closed polyline with a width, so {{cmd:PEDIT}} and Properties can change it.
+
+### SOLID
+
+Alias: `SO`. {{cmd:SOLID}} draws filled areas with three or four straight sides, such as an arrowhead.
+
+- `Specify first point`, `Specify second point`, `Specify third point`, then `Specify fourth point`, or {{key:Enter}} for a triangle. The first two points are one side. The third and fourth can come in either order: all the way round the area, or the third beside the first.
+- It then asks for the third and fourth point of the next area, which starts on the last side. {{key:Enter}} ends.
+
+{{cmd:FILL}} turns the filling of both off and on for the whole drawing. To fill any closed outline, use {{cmd:HATCH}}.
+
 ### XLINE
 
 Aliases: `XL`; or {{ui:Draw}} › {{ui:More}} › {{ui:Construction line}}. Construction lines, endless both ways. See [Construction lines and rays](topic:construction-lines).
@@ -212,9 +231,13 @@ Aliases: `MT`, `T`; or {{ui:Paragraph}} in the toolbar. Paragraph text that wrap
 - `Specify opposite corner [Height/Justify/Line spacing/Rotation/Width]`: the width across the two corners is where the text wraps. `H` asks `Specify height`, `J` `Enter justification [TL/TC/TR/ML/MC/MR/BL/BC/BR] <TL>`, `L` `Enter line spacing factor (0.25 to 4)`, `R` `Specify rotation angle`, `W` `Specify width (0 for no wrapping)` and skips the second corner.
 - Then a box opens on the drawing: type, {{key:Enter}} for a new paragraph, {{key:Mod+Enter}} or a click outside to finish, {{key:Esc}} to cancel. Its bar sets height, line spacing, width and justification. See [Add text and labels](topic:text#write-a-note-that-wraps).
 
+### OOPS
+
+Brings back what the last {{cmd:ERASE}}, {{cmd:BLOCK}} or {{cmd:WBLOCK}} took away, and keeps everything you did since ({{cmd:UNDO}} would take that back too). Groups, fills and the draw order come back too; constraints do not. It brings back the last erase only, in the space the objects were erased from, until you close the drawing. Solids of the 3D tab are not included.
+
 ### TEXTEDIT
 
-Aliases: `ED`, `DDEDIT`; or double-click a text. `Select a text to edit`, repeated until {{key:Enter}}: each opens in the same box. Started on a selected or double-clicked text, it edits that one and ends.
+Aliases: `ED`, `DDEDIT`, `MTEDIT`; or double-click a text. `Select a text to edit`, repeated until {{key:Enter}}: each opens in the same box. Started on a selected or double-clicked text, it edits that one and ends.
 ### ERASE
 
 Aliases: `E`, `DELETE`; or press {{key:Delete}} with objects selected.
@@ -551,7 +574,19 @@ Aliases: `LEN`. `Select an object to measure [DElta/Percent/Total/DYnamic]`: a p
 
 ### JOIN
 
-Aliases: `J`. `Select objects to join`. Lines, arcs and open polylines that meet end to end become polylines (closed when the chain closes); lines on one line become one line; arcs of one circle become one arc or the circle. The history says how many objects joined and how many did not.
+Aliases: `J`. `Select objects to join`. Lines, arcs and open polylines that meet end to end become polylines (closed when the chain closes); lines on one line become one line; arcs of one circle become one arc or the circle. A joined polyline takes the layer, color, linetype and lineweight of the first object, and each part keeps the width it had. The history says how many objects joined and how many did not.
+
+### ADDSELECTED
+
+`Select object`, or the one object you selected before. The command that draws such an object starts, with the object's layer, color, linetype, lineweight, transparency and style: a line gives {{cmd:LINE}}, a text {{cmd:TEXT}} or {{cmd:MTEXT}}, a block reference {{cmd:INSERT}}. A hatch keeps its pattern or gradient, a dimension and a leader their style. The current settings stay as they are.
+
+### HYPERLINK
+
+Aliases: `-HYPERLINK`. `Enter a hyperlink option [Insert/Remove] <Insert>`, then select objects and type an address: a web page, a file, or a sheet of this drawing. In a routine or a script `-HYPERLINK` also takes a place in that file and a description after the address; the place is added to the address, the description is not kept. It is the same as Hyperlink in Properties, and {{cmd:PUBLISH}} makes links of them in the PDF.
+
+### OPTIONS
+
+Aliases: `OP`, `PREFERENCES`. Opens the Settings window, as {{key:Mod+,}} does. {{cmd:DSETTINGS}} (aliases `DS`, `SE`) opens the list of object snaps, and says which commands have the other drafting settings.
 
 ### MATCHPROP
 
@@ -585,13 +620,25 @@ Alias: `G`. {{cmd:GROUP}} gives the selected objects a name they share. Select t
 
 Shows and changes a setting by name; `?` lists settings by a pattern. Typing a setting's name does the same. See [Coordinate and distance entry](topic:coordinate-entry).
 
+### ORTHO, SNAP, -OSNAP and COLOR
+
+Drafting settings at the command line, as scripts and LISP routines give them. The buttons in the status bar and the Properties panel show the same settings.
+
+- {{cmd:ORTHO}}: `ON` or `OFF` ({{key:F8}}).
+- {{cmd:SNAP}}: `ON` or `OFF` for {{ui:Grid snap}} ({{key:F9}}), or a spacing. Grid snap follows the grid, so the grid gets that spacing too.
+- `-OSNAP`: the running object snaps with commas, such as `END,MID,INT`; `NONE` turns them off. {{cmd:OSNAP}} opens the menu; a routine or a script can give it the same names instead.
+- {{cmd:COLOR}}: the color new objects get: `1` to `255`, a name such as `red`, `r,g,b`, `ByLayer` or `ByBlock`. `T` asks for `r,g,b`.
+- {{cmd:REDRAW}} draws the screen again.
+
+{{cmd:ORTHO}}, {{cmd:SNAP}}, `-OSNAP` and {{cmd:REDRAW}} also work inside another command with an apostrophe: `'ORTHO`.
+
 ### PAN
 
 Aliases: `P`. Moves the view by two points (`Specify base point or displacement`, `Specify second point`). `'PAN` works inside another command. Dragging with the middle mouse button pans at any time.
 
 ### -LAYER
 
-Aliases: `-LA`. Makes and changes layers by typed prompts, with no window. See [Coordinate and distance entry](topic:coordinate-entry).
+Aliases: `-LA`. Makes and changes layers by typed prompts, with no window: `[?/Make/Set/New/ON/OFF/Color/Ltype/LWeight/Freeze/Thaw/LOck/Unlock/PLot]`, until {{key:Enter}}. Names take commas and `*`. `OFF` asks before it turns the current layer off. `Color` takes `1` to `255`, a name, `r,g,b`, or `T` and then `r,g,b`. See [Coordinate and distance entry](topic:coordinate-entry).
 
 ## Clipboard
 
@@ -680,6 +727,33 @@ Aliases: `SIM`. `Select objects [SEttings]` (or the current selection): selects 
 One word, no dialog: each adds every object of that kind you can edit to the current selection, and prints how many it added and how many are selected ("4 added, 4 selected."). Objects on locked, frozen or off layers are left out. {{cmd:SELLINE}} lines; {{cmd:SELCRV}} arcs, circles, ellipses, polylines and splines; {{cmd:SELARC}}, {{cmd:SELCIRCLE}}, {{cmd:SELPOLY}}, {{cmd:SELHATCH}}, {{cmd:SELBLOCK}}, {{cmd:SELPOINT}}, {{cmd:SELDIM}} and {{cmd:SELTEXT}} one kind each. {{cmd:SELCOLOR}} asks for a color (a number, `#rrggbb` or `BYLAYER`) or a click on an object, and takes every object drawn in that color, an object that takes its color from its layer included. {{cmd:SELLAYER}} asks for a layer name or a click on an object on that layer. {{cmd:SELDUP}} selects the extra copies of objects drawn twice or more (the ones {{cmd:OVERKILL}} would delete), not the first of each. {{cmd:SELALL}} adds everything; {{cmd:SELNONE}} clears the selection; {{cmd:SELINVERT}} selects what is not selected now; {{cmd:SELLAST}} adds the last object drawn; {{cmd:SELPREV}} adds the objects of the previous selection.
 
 The selection stays after the command, so the next command works on it: `SELLAYER`, `WALLS`, then `ERASE`. Because each is one word they can be typed, put in a script or a toolbar macro, and they appear under Edit. Run the same word again and it adds nothing new.
+
+### SCALETEXT
+
+Gives many texts a new height, each in its own place.
+
+- `Select text objects`: text, paragraph text and attribute definitions. Other objects stay as they are.
+- `Enter the point of each text that stays in place [Existing/Left/Center/Middle/Right/TL/TC/TR/ML/MC/MR/BL/BC/BR] <Existing>`: `Existing` is each text's own insertion point.
+- `Specify new text height [Match object/Scale factor]`: `M` takes the height of a text you pick; `S` multiplies each height by a factor.
+
+A paragraph's width grows with its text, so its lines break where they did.
+
+### TCOUNT
+
+Numbers many texts at once: room numbers, seats, rows of a list.
+
+- `Select text objects to number`.
+- `Sort the texts by [X/Y/Select-order]`: `X` from left to right, `Y` from top to bottom, `S` in the order you picked them.
+- `Specify starting number and increment (Start,increment) <1,1>`: `10,5` gives 10, 15, 20. Decimals stay as you type them: `1.0,0.5` gives 1.0, 1.5, 2.0.
+- `Placement of numbers in text [Overwrite/Prefix/Suffix]`: in place of the text, before it or after it.
+
+### TORIENT
+
+`Select text objects`, then {{key:Enter}}: text that reads upside down is turned half round. Or type an angle, and every text gets it. Each text turns about its own middle.
+
+### JUSTIFYTEXT
+
+Changes the justification of text without moving it: `Select text objects`, then `Enter a justification option`. Only the insertion point goes to another place. In a paragraph, `L`, `C` and `R` are its top left, top center and top right.
 
 ### FIND
 
@@ -805,6 +879,10 @@ Aliases: `DST`, `DDIM`, `D`. The Dimension style manager: {{ui:Set current}}, {{
 
 Aliases: `DTU`. `Units in the text of new dimensions [Drawing units/mm/cm/m/km]`, or with dimensions selected `Units in the text of the selected dimensions`. Writes the measured length in that unit with the unit after it (DIMLFAC and a DIMPOST suffix); `D` goes back to drawing units. See [Dimensions in mm, cm, m or km](topic:dimension-settings#dimensions-in-mm-cm-m-or-km).
 
+### REVERSE
+
+`Select lines, polylines or splines to turn round`. The first point of each becomes the last, so a linetype with text or a direction reads the other way. Dimensions tied to the ends stay where they are. An object with constraints, and any other kind of object, stays as it is.
+
 ### REVCLOUD
 
 Aliases: `RC`. Prints `Arc length: … Type: …`, then `Specify first point [Arc length/Object/Rectangular/Polygonal/Freehand]`. Rectangular asks `Specify opposite corner`; Polygonal `Specify next point (Enter closes the cloud) [Undo]`; Freehand follows the pointer until a click or {{key:Enter}}; `O` asks `Select object` and `Reverse direction? [Yes/No] <N>` and turns the object into the cloud. `A` asks `Specify the length of each arc`. `R`, `P` and `F` choose the type for the next cloud. The result is a closed polyline of arcs.
@@ -837,7 +915,7 @@ Aliases: `MLS`. Opens the multileader style manager: the drawing's styles, a pre
 
 ### LEADER
 
-Aliases: `LEAD`. `Specify leader arrowhead location [Format]`, then `Specify next point (Enter to finish) [Format/Undo]` for each bend and the last point, Enter, and the note in the in-place box (an empty note makes a leader with no note). `Format` asks `Arrow or None` and `Straight or Spline`. Makes a multileader with no landing and no style, marked as a simple leader. A leader in an opened DWG or DXF file is this same object; its note is a text object of its own. A simple leader with no note is saved as a leader in DWG and DXF 2000 or later (DXF R12 keeps its lines and arrowhead).
+Aliases: `LEAD`, `QLEADER`, `LE`. `Specify leader arrowhead location [Format]`, then `Specify next point (Enter to finish) [Format/Undo]` for each bend and the last point, Enter, and the note in the in-place box (an empty note makes a leader with no note). `Format` asks `Arrow or None` and `Straight or Spline`. Makes a multileader with no landing and no style, marked as a simple leader. A leader in an opened DWG or DXF file is this same object; its note is a text object of its own. A simple leader with no note is saved as a leader in DWG and DXF 2000 or later (DXF R12 keeps its lines and arrowhead).
 
 ### TABLE
 
@@ -1092,6 +1170,7 @@ Aliases: `I`, `DDINSERT`.
 
 - `Enter block name or [File/Library] <last block>` (case does not matter). `F` asks for a DWG or DXF, then the whole drawing or one of its blocks; a name already used asks {{ui:Keep existing}} or {{ui:Rename}}. `L` opens the library panel.
 - `Specify insertion point [Scale/Rotate]`. `S` asks `Specify scale factor`, `R` asks `Specify rotation angle`. What you type lasts until that insert is placed: every new insert starts at rotation 0 and scale 1.
+- `-INSERT` asks in a script's order: block name, insertion point, X scale factor, Y scale factor (default: the X factor), rotation angle, then the attributes. `S` or `R` before the point answers the scale or the rotation there, and it is not asked again. `INSERT` in a LISP routine does the same.
 - When the block already stands next to objects that repeat elsewhere without it, a line says how many places are suggested and the prompt gains `suGgested`: `G` shows them; click near one to put the block there, `A` for all of them, {{key:Enter}} to go back. They take the rotation of their neighbors and default attribute values. Drawings over 20,000 objects in the open space are not searched.
 - Then `Enter <prompt> (<TAG>) <default>` for each attribute the block asks for. See [Block attributes](topic:attributes).
 
@@ -1114,6 +1193,8 @@ Aliases: `PU`. Lists what nothing in the drawing uses, in groups with a tick eac
 ### -PURGE
 
 Aliases: `-PU`. Removes block definitions that nothing uses. No questions and no list. `PURGE` in a script or a toolbar macro does the same.
+
+A script, a macro or a LISP routine can say what to remove: the kind (`Blocks`, `LAyers`, `LTypes`, `textSTyles`, `Dimstyles`, `MUltileaderstyles`, `Tablestyles`, `MAterials` or `All`), the names (`*` for all), and `No`, or `Yes` to answer for each name. For example `(command "_.-PURGE" "_LA" "*" "_N")` removes the unused layers.
 
 ### DELBLOCKS
 
@@ -1412,7 +1493,7 @@ Aliases: `NV`, `VIEWS`. `Enter an option [?/Restore/Save/Window/Delete] <Restore
 
 ### UNDO and REDO
 
-Aliases: `U` for {{cmd:UNDO}}; {{cmd:REDO}} has none. Also {{key:Mod+Z}} and {{key:Mod+Y}}.
+Aliases: `U` for {{cmd:UNDO}}; {{cmd:REDO}} has none. Also {{key:Mod+Z}} and {{key:Mod+Y}}. {{cmd:MREDO}} redoes several steps at once: type a number, `A` for all or {{key:Enter}} for the last one.
 
 ### LAYER
 
@@ -1420,7 +1501,7 @@ Aliases: `LA`. Jumps to the {{ui:Layers}} panel.
 
 ### LINETYPE, LWEIGHT, LTSCALE
 
-{{cmd:LINETYPE}} (`LT`) opens the {{ui:Linetype manager}} (list with previews, {{ui:Load…}} and {{ui:Save to file…}} for `.lin` files, {{ui:New…}}, {{ui:Delete}}, {{ui:Add ready set}}, {{ui:Make current}}; see [Linetypes with text and shapes](topic:units-papers-scales#linetypes-with-text-and-shapes)). `-LINETYPE` (`-LT`) asks at the command line, for scripts: `Enter linetype for new objects` — `ByLayer`, `ByBlock` or a name (`?` lists them: Continuous, the drawing's own, and DASHED, HIDDEN, CENTER, PHANTOM, DOT, DASHDOT, BORDER, DIVIDE with their `2` (half) and `X2` (double) sizes). {{cmd:LWEIGHT}} (`LW`): the lineweight for new objects in mm, or `ByLayer`, `ByBlock`, `Default`. {{cmd:LTSCALE}} (`LTS`): the drawing's linetype scale (undoable). {{cmd:LWDISPLAY}} (`LWT`): `Show lineweights [ON/OFF]` — the same as the {{ui:LWT}} button in the status bar. See [Line weights and linetypes](topic:units-papers-scales#line-weights-and-linetypes).
+{{cmd:LINETYPE}} (`LT`) opens the {{ui:Linetype manager}} (list with previews, {{ui:Load…}} and {{ui:Save to file…}} for `.lin` files, {{ui:New…}}, {{ui:Delete}}, {{ui:Add ready set}}, {{ui:Make current}}; see [Linetypes with text and shapes](topic:units-papers-scales#linetypes-with-text-and-shapes)). `-LINETYPE` (`-LT`) asks at the command line, for scripts (`S`, Set, before the name is taken; `L`, Load, asks for names and a file, and says which linetypes are ready): `Enter linetype for new objects` — `ByLayer`, `ByBlock` or a name (`?` lists them: Continuous, the drawing's own, and DASHED, HIDDEN, CENTER, PHANTOM, DOT, DASHDOT, BORDER, DIVIDE with their `2` (half) and `X2` (double) sizes). {{cmd:LWEIGHT}} (`LW`): the lineweight for new objects in mm, or `ByLayer`, `ByBlock`, `Default`. {{cmd:LTSCALE}} (`LTS`): the drawing's linetype scale (undoable). {{cmd:LWDISPLAY}} (`LWT`): `Show lineweights [ON/OFF]` — the same as the {{ui:LWT}} button in the status bar. See [Line weights and linetypes](topic:units-papers-scales#line-weights-and-linetypes).
 
 {{cmd:SHOWPLOTSTYLES}} (`PSSHOW`): `Show plot styles [ON/OFF]` — the same as the {{ui:Plot styles}} button in the status bar. See [Show plot styles on screen](topic:plot-pdf#show-plot-styles-on-screen).
 
@@ -1431,6 +1512,10 @@ Aliases: `LA`. Jumps to the {{ui:Layers}} panel.
 ### LAYISO, LAYUNISO, LAYOFF, LAYFRZ, LAYMCUR, LAYON, LAYTHW
 
 Layers by picking objects; also in the {{ui:Layers}} panel's {{ui:Tools}} menu. {{cmd:LAYISO}}: `Select objects on the layer(s) to be isolated`, then {{key:Enter}}: every other layer goes off. {{cmd:LAYUNISO}} turns them back on. {{cmd:LAYOFF}} and {{cmd:LAYFRZ}}: `Select an object on the layer to be turned off` (or frozen), over and over; `U` takes back the last one, {{key:Enter}} ends. {{cmd:LAYMCUR}}: `Select object whose layer will become current`. {{cmd:LAYON}} turns every layer on, {{cmd:LAYTHW}} thaws every layer. Each command is one undo step. See [Organize a drawing with layers](topic:layers#work-on-layers-by-picking-objects).
+
+### LAYCUR, LAYLCK, LAYULK, SETBYLAYER, LAYERP
+
+More layer commands by picking objects. {{cmd:LAYCUR}}: `Select objects to be changed to the current layer`. {{cmd:LAYLCK}} and {{cmd:LAYULK}}: `Select an object on the layer to be locked` (or unlocked); one pick, or the object you selected before. {{cmd:SETBYLAYER}}: select objects, then `Change ByBlock to ByLayer? [Yes/No] <Yes>` and, with block references, `Include the objects in the blocks? [Yes/No] <Yes>`: their color, linetype, lineweight, transparency and named plot style follow the layer again. {{cmd:LAYERP}} takes back the last change to layer settings and keeps everything you drew since; use it again for the change before that. It does not take back a layer you added, renamed, merged or deleted. Each command is one undo step.
 
 ### LAYWALK
 
@@ -1446,9 +1531,9 @@ Save as at the command line, for scripts: `File format [DWG/DXF/Binary DXF/R12]`
 
 ### NEW, OPEN, SAVE, SAVEAS, DXFOUT
 
-{{cmd:NEW}} starts an empty drawing and {{cmd:OPEN}} opens a DWG or DXF, each in its own tab over the drawing (an untouched new drawing is used instead of a new tab). Closing a tab with unsaved changes asks first. See [Split the screen](topic:split-screen).
+{{cmd:NEW}} (alias `QNEW`) starts an empty drawing and {{cmd:OPEN}} opens a DWG or DXF, each in its own tab over the drawing (an untouched new drawing is used instead of a new tab). Closing a tab with unsaved changes asks first. See [Split the screen](topic:split-screen).
 
-{{cmd:CLOSE}} closes the open drawing, asking first when it has unsaved changes. {{cmd:CLOSEALL}} closes every open drawing, with one question naming the drawings that have unsaved changes ({{ui:Cancel}}, {{ui:Close all without saving}} or {{ui:Ask for each}}). Neither is repeated by {{key:Enter}} or {{key:Space}}. See [Files: what opens, what saves](topic:files#saving).
+{{cmd:CLOSE}} closes the open drawing, asking first when it has unsaved changes. {{cmd:CLOSEALL}} (also `QUIT` and `EXIT`) closes every open drawing, with one question naming the drawings that have unsaved changes ({{ui:Cancel}}, {{ui:Close all without saving}} or {{ui:Ask for each}}). Neither is repeated by {{key:Enter}} or {{key:Space}}. See [Files: what opens, what saves](topic:files#saving).
 
 {{cmd:SAVE}} (alias `QSAVE`, also {{key:Mod+S}}) downloads a copy in the drawing's format: DWG if it was opened from a DWG, DXF if from a DXF. A new drawing uses the format last chosen in Save as in this browser, else DWG.
 
@@ -1517,6 +1602,10 @@ Aliases: `SHX`. Your own SHX fonts.
 - `Enter an SHX font option [Folder/Files/List/Remove/Reverse/Clear] <List>`
 
 {{ui:Folder}} reads every `.shx` in a folder (CadCraft Studio; again at each start), {{ui:Files}} takes picked files (the browser), {{ui:Reverse}} lays out one font's letters last first. Text styles that name a loaded font draw in it. See [Draw text in your own SHX fonts](topic:shx-fonts).
+
+### BASE
+
+`Enter base point <0,0>`. The point of this drawing that goes to the insertion point when you insert it into another drawing or link it there. Also as the variable `INSBASE`. It belongs to the model: on a sheet it cannot be set.
 
 ### LIMITS
 

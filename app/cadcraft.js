@@ -291,6 +291,13 @@ import { cadProblems, auditIds, auditReady } from './problems-cadcraft.js';   //
 import './textmask-cmd.js';   // TEXTMASK (0.5 WL.8, cad-files)
 import './wipeout-cmd.js';   // WIPEOUT (0.14 MW.337): wipeouts hide what is under them
 import './tcircle-cmd.js';   // TCIRCLE (0.14 MW.163)
+import './donut-cmd.js';   // DONUT, SOLID
+import './familiar-cmd.js';   // OPTIONS, DSETTINGS, HYPERLINK, MREDO, ADDSELECTED
+import './oops-cmd.js';   // OOPS, BASE, REVERSE
+import './text-count-cmd.js';   // TCOUNT, TORIENT
+import './scaletext-cmd.js';   // SCALETEXT, JUSTIFYTEXT
+import './layer-object-cmd.js';   // LAYCUR, LAYLCK, LAYULK, SETBYLAYER, LAYERP
+import './drafting-line-cmd.js';   // ORTHO, SNAP, -OSNAP, COLOR, REDRAW
 import './xclip-cmd.js';   // XCLIP (0.5 WL.16, cad-files)
 import { useLegacyDoc } from './legacy-text-cmd.js';   // ORS.21: LEGACYTEXT; old Vietnamese font text is shown decoded
 import './audit-cmd.js';   // ORS.14: AUDIT, RECOVER
@@ -650,7 +657,7 @@ function init(root) {
     print, prompt: setPrompt,
     onSelectionChange(fn) { selListeners.add(fn); return () => selListeners.delete(fn); },   // the shell's design reasons (shell-mount.js)
     setSelection(set) { CS.accessUi?.onSelection(set); openingsOnSelection(set); /* PLAN2D.5 */ host.selection = new Set(set); if (set.windows?.length) host.selection.windows = set.windows; view.state.selection = host.selection; refreshGrips(); scheduleProps(); offerDetails(); view.invalidate(); layersForViewport(); for (const f of selListeners) f(); },
-    pickAt: (p) => cycledAt(p) ?? view.pick(p, undefined, engine.busy),   // Tab cycling (cycleTab) wins while the pointer stays put; ORS.28: a command never picks on a locked layer
+    pickAt: (p) => cycledAt(p) ?? view.pick(p, undefined, engine.waiting?.opts?.locked ? 'locked' : engine.busy),   // Tab cycling (cycleTab) wins while the pointer stays put; ORS.28: a command never picks on a locked layer
     pickWindow: (w, crossing) => view.pickWindow(w, crossing, true),   // ORS.28: commands only (the idle window calls view.pickWindow itself)
     pickLasso: (pts, mode) => lassoHits(doc.all().filter((e) => doc.editable(e)), pts, mode, doc.blocks, (e) => view.boundsOf(e)),
     setLasso(on) { setRadio('ccLasso', on ? 'lasso' : 'box'); status(t(on ? 'status.lasso.on' : 'status.lasso.off')); },   // LASSOMODE
@@ -1027,6 +1034,7 @@ function init(root) {
   }
   // the snap menu opens from the chevron, a right-click on Snap (as in AutoCAD) and the OSNAP / DDOSNAP commands
   const snapMenu = ui.snapKinds.closest('details');
+  host.openSettings = () => { const b = document.querySelector('[data-settings-open]'); b?.click(); return !!b; };   // OPTIONS
   host.openSnapKinds = () => {
     ui.snapKinds.querySelectorAll('input').forEach((box, i) => { box.checked = settings.kinds.has(SNAP_KINDS[i]); });
     snapMenu.open = true;

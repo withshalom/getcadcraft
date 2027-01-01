@@ -16,13 +16,14 @@ The few that are not the same, or not built:
 - {{cmd:TABLE}}, {{cmd:XREF}}, {{cmd:SPLINE}} and {{cmd:WBLOCK}} are built.
 - A routine's own commands (AutoLISP `C:NAME`) show up after you load it with {{cmd:APPLOAD}}; they are not listed here.
 
-## All commands (547)
+## All commands (570)
 
 | Command | Short names | What it does |
 |---|---|---|
 | `+PUBLISH` |  | Open the Publish dialog with a .dsd sheet list |
 | `3DORBIT` | `3DO`, `ORBIT` | Orbit the 3D view with the left button |
 | `ACCESS` | `AX` | Turn drafting without sight on or off: results spoken through your screen reader, a keyboard cursor on the drawing, snap sounds and spoken commands. |
+| `ADDSELECTED` |  | Draw another object of the kind you pick, with its layer, color, linetype and style |
 | `AIOUT` | `EXPORTAI`, `AIEXPORT` | AIOUT: write the selected objects (or the open layout, or the whole drawing) as a PDF-compatible .ai file, one layer per drawing layer. |
 | `ALIASEDIT` |  | Edit command aliases in one text file (the familiar L, *LINE format) |
 | `ALIGN` | `AL` | Move and turn objects so that source points land on destination points (one, two or three pairs), and scale them if you want |
@@ -53,6 +54,7 @@ The few that are not the same, or not built:
 | `AUTOCONSTRAIN` |  | Add coincident, horizontal and vertical constraints where the geometry is already close |
 | `AUTODIM` | `ADIM` | Dimension by rules: overall size, chains along the sides, openings, hole diameters and grid spacing, without repeating what is already dimensioned. |
 | `AUTOSHEET` | `ASH` | Lays out sheets by itself: picks paper and standard scales and places every view with a caption and a title block. |
+| `BASE` |  | Set the drawing's base point: the point that goes to the insertion point when this drawing is put into another one |
 | `BATTMAN` |  | Block attribute manager: order, tags, prompts, defaults and modes of a block's attributes, then its references updated |
 | `BCLOSE` |  | Close the block editor: save the block or discard the changes |
 | `BCONSTRUCTION` | `BCONS` | Block editor: mark objects as construction geometry, or make them ordinary again (BCONS) |
@@ -101,7 +103,8 @@ The few that are not the same, or not built:
 | `CLEANUP` |  | Find ends that almost meet and lines that are almost level, plumb, parallel or square; show each one and repair the ones you choose. |
 | `CLIPMASK` |  | CLIPMASK clips objects to a closed shape. Make: select the objects with the shape among them (the top-most closed object in the draw order is the shape, or choose Pick shape). The shape itself is not drawn unless you choose Show shape. Release gives the objects back. Edit contents shows everything faintly while you work; Done ends it. A mask inside a mask works. DXF and DWG keep the mask, and other programs show the objects unclipped. |
 | `CLOSE` |  | Close the open drawing (asks about unsaved changes) |
-| `CLOSEALL` |  | Close every open drawing (one question about unsaved changes) |
+| `CLOSEALL` | `QUIT`, `EXIT` | Close every open drawing (one question about unsaved changes) |
+| `COLOR` | `COL`, `COLOUR`, `-COLOR`, `-COLOUR` | Set the color new objects get |
 | `COMMANDLINE` | `CMDLINE` | Dock or float the command line, make it one line, set its history lines, or open the history (F2) |
 | `COMPAREFILE` | `DWGCOMPARE` | Compare the drawing with a DWG or DXF file: what is only here, only there or changed (DWGCOMPARE) |
 | `COMPARESETTINGS` | `CMPSET` | Compare dimension styles, text styles, layers, sheets or units: two in this drawing, or this drawing against another open one, and copy a value across. |
@@ -177,8 +180,10 @@ The few that are not the same, or not built:
 | `DIVIDE` | `DIV` | DIVIDE (DIV): marks that cut a line, arc, circle, polyline, spline or ellipse into equal parts. Points, or with Block a block at each mark. |
 | `DOCUMENTS` | `DOCS` | Open the Documents panel: check drawings out and in, revisions, release states and approval for a project folder |
 | `DOCXIN` |  | DOCXIN: bring a text document (.docx) into the drawing: its text, tables and pictures. |
+| `DONUT` | `DO`, `DOUGHNUT` | Draw filled rings, or filled dots with an inside diameter of 0. |
 | `DOOR` | `DR` | Put a door in a wall. The side you click is the side it swings to. |
 | `DRAWORDER` |  | Change the draw order: bring objects to the front, send them to the back, or put them above or under other objects. |
+| `DSETTINGS` | `DS`, `SE`, `DDRMODES` | Open the list of object snaps, and see where the other drafting settings are |
 | `DUPLICATE` | `DUP` | A copy that moves with the pointer: click to put it down (Ctrl+D) |
 | `DWGPROPS` | `DRAWINGPROPS` | The drawing's properties: title, author and the rest, and your own name and value pairs |
 | `DXFOUT` |  | Download the drawing as DXF R12 (Save keeps its own format) |
@@ -240,6 +245,7 @@ The few that are not the same, or not built:
 | `HISTORY` | `HIST` | HISTORY (HIST): the versions of this drawing — copies kept on this computer when Studio saves it, and the cloud's versions — to open, restore, and compare with what changed shown in color. |
 | `HOLENOTE` | `HN` | Place a hole note such as 4x Ø6.5 THRU with one pick; it follows the circle |
 | `HTMLOUT` | `WEBPAGE` | Save the plotted drawing as one web page that opens offline |
+| `HYPERLINK` | `-HYPERLINK` | Give the selected objects a link address, or take it off |
 | `ID` |  | Coordinates of a point |
 | `IMAGE` | `IM` | Give CadCraft the picture files a drawing uses (a DWG stores only where they were). |
 | `IMAGEADJUST` | `IAD` | IMAGEADJUST (IAD): brightness, contrast, fade, saturation and hue of the selected pictures or sheet viewports; Reset puts one value, or all, back. |
@@ -254,17 +260,21 @@ The few that are not the same, or not built:
 | `ISOLATEOBJECTS` | `ISOLATE` | Show only the selected objects; everything else in this space is hidden until UNISOLATEOBJECTS. Not saved with the drawing. |
 | `ISOPLANE` |  | ISOPLANE: choose the isometric plane to draw on: Left, Top or Right. Enter goes to the next one, as F5 does while isometric drafting is on. |
 | `JOIN` | `J` | Join lines, arcs and polylines that meet end to end into one polyline; lines on one line into one line (J) |
+| `JUSTIFYTEXT` |  | Change the justification of text without moving it |
 | `KINDLAYER` | `LAYERBYKIND` | Choose the layer new dimensions, hatches, tables and other kinds of object go on (KINDLAYER) |
 | `LASER` | `LASERCUT` | Open the Laser panel: send layers to a laser cutter or engraver (GRBL G-code) |
 | `LASSOMODE` |  | Press and drag draws a lasso (1) or a rectangle (0) |
+| `LAYCUR` |  | Move the objects you select to the current layer |
 | `LAYDEL` |  | Delete a layer and every object on it (in the model, on sheets and in blocks) |
 | `LAYDUP` | `DUPLICATELAYER` | Duplicate a layer with its settings and its objects (name copy, name copy (2) ...) |
 | `LAYER` | `LA`, `DDLMODES`, `LAYERPALETTE`, `CLASSICLAYER` | Open the Layer manager: every layer in one table |
+| `LAYERP` |  | Take back the last change to layer settings, without undoing what you drew since |
 | `LAYERPANEL` |  | Show the layers panel |
 | `LAYERSTATE` | `LAS` | Layer states: save what every layer is set to under a name and bring it back later. LAYERSTATE opens the dialog; -LAYERSTATE asks at the command line. |
 | `LAYFRZ` |  | Freeze the layer of each object you pick |
 | `LAYGROUP` | `LG` | Group layers into folders in the Layers panel. |
 | `LAYISO` |  | Isolate the layers of the selected objects (every other layer off) |
+| `LAYLCK` |  | Lock the layer of the object you pick |
 | `LAYLOCKFADE` |  | Set how much objects on locked layers fade, and whether a click can select them. |
 | `LAYMCH` | `MOVETOLAYER` | Move the selected objects to another layer (name it, pick an object on it, or make a new one) |
 | `LAYMCUR` |  | Make the layer of the object you pick current |
@@ -274,9 +284,10 @@ The few that are not the same, or not built:
 | `LAYOUT` | `LO` | A new sheet with a title block and a viewport |
 | `LAYTHW` |  | Thaw every layer |
 | `LAYTRANS` | `LTR` | Translate the layers of a drawing to a standard: pair them, or load a saved map; objects move, emptied layers go |
+| `LAYULK` |  | Unlock the layer of the object you pick |
 | `LAYUNISO` |  | Turn back on the layers LAYISO turned off |
 | `LAYWALK` |  | Step through the layers of the drawing, one at a time, in a small window; the drawing is not changed unless you ask |
-| `LEADER` | `LEAD` | Leader: an arrowhead, a line with bends and a note (LEAD) |
+| `LEADER` | `LEAD`, `QLEADER`, `LE` | Leader: an arrowhead, a line with bends and a note (LEAD) |
 | `LEGACYTEXT` | `TEXTTOUNICODE`, `VNTEXT` | Converts text typed with old Vietnamese fonts (TCVN3 / ABC fonts such as .VnTime, and VNI fonts such as VNI-Times) to Unicode. Such text is already shown as it reads; this rewrites it for good, with a count and one undo step. |
 | `LEGEND` | `LEG` | A table of the blocks and layers this drawing uses |
 | `LENGTHEN` | `LEN` | Lengthen or shorten lines, arcs and polylines: by an amount, a percentage, to a total, or by dragging (LEN) |
@@ -311,13 +322,14 @@ The few that are not the same, or not built:
 | `MODEL` |  | Open the model, as clicking its tab does. |
 | `MODELBG` | `MBG` | MODELBG sets the color of the drawing area in model space: follow the theme, white, gray, black or a color of your own. The crosshair, the selection colors and the snap marks change to stay visible on it. Sheets keep the theme. The choice is kept in this browser, not in the drawing. |
 | `MOVE` | `M` | Move objects by a base point and a second point |
+| `MREDO` |  | Redo several undone steps at once |
 | `MSPACE` | `MS` | Work on the model through a viewport of the open sheet (or double-click inside the viewport). |
 | `MTEXT` | `MT`, `T` | Paragraph text: drag its width, then type in place; Enter starts a new paragraph (T) |
 | `MVIEW` | `MV` | A viewport onto the model, on a layout |
 | `NAMEDVIEW` | `NV`, `VIEWS` | Named views: save the view on screen (or a window) under a name and go back to it (NV) |
 | `NCOPY` |  | Copy objects out of a block reference or a linked drawing into the drawing, without exploding it. |
 | `NEARBY` |  | Say what lies close to the cursor, nearest first, with the distance and the side. |
-| `NEW` |  | Start a new drawing |
+| `NEW` | `QNEW` | Start a new drawing |
 | `NEWLAYOUT` |  | A new sheet with a title block and a viewport |
 | `NEWTEMPLATE` | `-NEWTEMPLATE`, `NEWDRAWINGTEMPLATE` | NEWTEMPLATE keeps a drawing of your own in this browser as the template every new drawing starts from (NEW, the first drawing, a new tab). Use this drawing, Choose a file…, or None. -NEWTEMPLATE does the same by words. |
 | `OBJECTSCALE` | `OBJSCALE` | Annotation scales of annotative text and dimensions: add a scale, delete one, add the current scale, or list them (each viewport shows them at the size for its own scale) |
@@ -327,13 +339,16 @@ The few that are not the same, or not built:
 | `OFFSET` | `O` | Parallel copies at a distance |
 | `OFFSETGAPTYPE` |  | OFFSETGAPTYPE: how OFFSET closes the gaps at the outer corners of a polyline. 0 extends the segments, 1 adds an arc, 2 adds a straight cut. Kept for this session. |
 | `OLELIST` | `OLES` | List the OLE objects a drawing carries and put a copy of one's picture where you choose |
+| `OOPS` |  | Bring back what the last ERASE, BLOCK or WBLOCK took away, and keep what you did since |
 | `OPEN` |  | Open a DWG or DXF from this computer |
 | `OPENIN3D` |  | Open this drawing in the 3D modeling app, in a new tab (nothing is uploaded) |
 | `OPENING` |  | Pick a door or window of a wall: the wall and that opening are selected, and Properties shows the opening on its own page. Clicking an opening does the same. |
 | `OPENINGMODE` |  | Choose what the doors and windows of a wall do when you stretch it: follow its start, or stay where they are unless picked with the wall. |
 | `OPTIONKEYS` | `OPTKEYS` | Give command options letters of your own (ARRAY.PO, P), in one text file |
+| `OPTIONS` | `OP`, `PREFERENCES` | Open the Settings window |
 | `ORIGINMARK` | `OMK` | ORIGINMARK shows or hides a small marker on the drawing's origin, the point 0,0 of the world coordinate system. It is off by default. The choice is kept in this browser. |
-| `OSNAP` | `DDOSNAP`, `OSNAPSETTINGS`, `SHORTCUTMENU` | Open the object snap menu: pick which snaps are on. Also a right-click on Snap in the status bar. |
+| `ORTHO` |  | Turn Ortho on or off: points go straight across or straight up and down (F8) |
+| `OSNAP` | `OS`, `DDOSNAP`, `OSNAPSETTINGS`, `SHORTCUTMENU` | Open the object snap menu: pick which snaps are on. Also a right-click on Snap in the status bar. |
 | `OSOPTIONS` |  | What object snap leaves out: hatches (1), the ends of dimension extension lines (4, on to start with) |
 | `OVERKILL` |  | Delete duplicate objects and merge overlapping or end-to-end lines and arcs, within a tolerance. |
 | `PAGESETUP` | `PSETUP` | Page setups: named plot settings (paper, what to plot, scale, offset, plot style table, pen) kept in the drawing. Make, change, delete, set one current for a sheet, copy them from another drawing, and add paper sizes with margins |
@@ -388,6 +403,7 @@ The few that are not the same, or not built:
 | `RECTANG` | `REC`, `RECTANGLE` | A closed polyline from two corners, three points or as a square |
 | `REDLINE` | `RDL` | Redline to revision: read a MarkupCraft redline package, accept or reject each change, cloud the accepted ones with a revision log, and save the answers file (RDL) |
 | `REDO` |  | Redo what was undone |
+| `REDRAW` | `REDRAWALL` | Draw the screen again |
 | `REFCLOSE` |  | Finish editing a block in place: save it, or discard the changes |
 | `REFEDIT` |  | Edit a block in place, where a reference of it sits, with the rest of the drawing faded, shown or hidden as you choose; REFCLOSE saves it |
 | `REGAPP` |  | Register an application name so extended data can be attached under it. Enter alone lists the registered names. |
@@ -399,6 +415,7 @@ The few that are not the same, or not built:
 | `RENAME` | `-RENAME`, `REN` | Rename a layer or a block (every object or reference follows) |
 | `RENDERSTATS` |  | How the screen is drawn here (graphics card or canvas) and how long the redraws took since the last report |
 | `REVCLOUD` | `RC` | Revision cloud: round a rectangle, a polygon, a freehand path or an object (RC) |
+| `REVERSE` |  | Turn lines, polylines and splines round, so their first point becomes the last |
 | `REVIEWCHANGES` | `REVIEW` | Run review rules on what changed between two drawings and list the findings (REVIEWCHANGES) |
 | `REVIEWLINK` |  | Make a link on which others mark up this layout or view in their browser (REVIEWLINK) |
 | `REVNOTE` | `RN` | Pin a review note to a point or an object; it is kept in the drawing (REVNOTE) |
@@ -412,6 +429,7 @@ The few that are not the same, or not built:
 | `SAYSEL` |  | Say what is selected, one sentence each. |
 | `SCALE` | `SC` | Scale objects about a base point |
 | `SCALELISTEDIT` | `SCALELIST` | Add, edit and delete the drawing's own scales; they appear in the viewport and plot scale lists and are saved in the file (SCALELIST) |
+| `SCALETEXT` |  | Give many texts a new height at once, each in its own place |
 | `SCANALIGN` | `SCL` | Align a scanned sheet to two points: move, turn and, if you choose, scale it. |
 | `SCANATTACH` | `SCA`, `SCANIMAGE` | Insert a scanned drawing: a PNG, JPEG or TIFF (one page or all pages of a multi-page file) or a PDF page that is a picture. |
 | `SCANCLEAN` | `SCC` | Make a scanned sheet black and white and remove specks. |
@@ -444,6 +462,7 @@ The few that are not the same, or not built:
 | `SELPOLY` | `SELPOLYLINE` | SELPOLY adds every polyline. |
 | `SELPREV` | `SELPREVIOUS` | SELPREV adds the objects of the previous selection. |
 | `SELTEXT` |  | SELTEXT adds every text and paragraph text. |
+| `SETBYLAYER` |  | Give the objects you select the color, linetype, lineweight, transparency and plot style of their layer again |
 | `SETVAR` | `SET` | Show and change settings by name; ? lists them |
 | `SHAPEFILL` | `SFILL` | SHAPEFILL gives closed shapes a fill of their own: solid, a hatch pattern, brick or timber at real size, or none. The fill is a hatch linked to its shape, so selecting the shape selects the fill, and moving, stretching and erasing the shape do the same to the fill. A file keeps it as a polyline and a linked hatch. RECTANG and PLINE have the same Fill option. |
 | `SHEETSET` | `SSM`, `SHEETSETMANAGER` | Shows the Sheet Set panel: sheets from many drawings, numbered, published as one PDF. |
@@ -452,6 +471,8 @@ The few that are not the same, or not built:
 | `SHXFONTS` | `SHX` | Give CadCraft SHX fonts from a folder or files, so text styles that name them draw in them (list, remove, reverse) |
 | `SKETCHFIX` | `SKF` | Draw freehand strokes; each becomes a clean line, circle, arc, rectangle or polyline, squared and joined to the others. |
 | `SKETCHLIVE` | `SKL` | Sketch with a pen: each stroke becomes a precise line, circle, arc or rectangle as you lift the pen, snapped to the drawing, with its size to type over. |
+| `SNAP` |  | Turn Grid snap on or off, or give the spacing it uses with the grid (F9) |
+| `SOLID` | `SO` | Draw filled areas of three or four corners. |
 | `SOLIDEDIT` |  | SOLIDEDIT: edit the faces and edges of a solid |
 | `SPLINE` | `SPL` | Draw a spline through points (or with a control polygon), or turn a polyline into one |
 | `SPLINEDIT` | `SPE` | Edit a spline: fit points, control points and weights, open or close it, reverse it, or convert it to a polyline |
@@ -473,8 +494,9 @@ The few that are not the same, or not built:
 | `TABLESTYLE` | `TS` | Table styles: text heights, alignment, margin and borders for title, header and data rows |
 | `TAGS` |  | Tags on block references: define a tag (kind, allowed values, blocks it applies to), set it on the selected references, and list them as a schedule that you can save as CSV |
 | `TCIRCLE` |  | Draw a circle, slot or rectangle round each selected text. |
+| `TCOUNT` |  | Number many texts at once: before the text, after it, or in its place |
 | `TEXT` | `DT`, `DTEXT` | Single-line text; Enter starts the next line |
-| `TEXTEDIT` | `ED`, `DDEDIT` | Edit text in place: pick a text (or double-click one) (ED) |
+| `TEXTEDIT` | `ED`, `DDEDIT`, `MTEDIT` | Edit text in place: pick a text (or double-click one) (ED) |
 | `TEXTMASK` | `TMASK` | Put a background mask behind texts (the drawing's background or a color), or take it away. |
 | `TEXTPATH` | `ARCTEXT`, `TEXTONPATH` | Set text along a line, arc, circle, polyline, spline or ellipse: side, gap, justification (including Fit), letter spacing, reverse. Each letter is ordinary single-line text, grouped. |
 | `TEXTTOFRONT` |  | Bring all text, dimensions and leaders in front of everything else. |
@@ -485,6 +507,7 @@ The few that are not the same, or not built:
 | `TOOLBARROWS` |  | Choose how many rows the toolbar uses: wrap to fit, 2, or 1 (Shift+Ctrl+F1) |
 | `TOOLPALETTES` | `TP` | TOOLPALETTES (TP) shows the Tool palettes panel: tabs of your own blocks, hatches and commands. Drag selected blocks or hatches from the drawing onto a tab, or right-click one while the panel is open. Click a tool to use it. Export saves the tabs as one file for someone else. The palettes are kept on this computer. |
 | `TOPAREA` |  | Make the bars above the drawing standard or compact |
+| `TORIENT` |  | Turn text that reads upside down, or give many texts one angle, each about its own middle |
 | `TOUCHCROSSHAIR` | `TCX` | Offset crosshair for drafting with a finger: one finger moves a crosshair that sits above and beside it, so the finger does not cover the pick point. Lifting the finger picks nothing; the Click button or a tap with a second finger picks at the crosshair, and holding Click while you move drags. A long press or the Enter button is Enter. Two fingers pan and zoom. Options: ON, OFF, Auto (on only where a finger is the only pointer), Distance, Side. |
 | `TOUR` | `TUTORIAL` | Take the six-step first-drawing tour again |
 | `TRIM` | `TR` | Cut objects back to where others cross them: click a piece, drag through several, or Shift+click to extend |
