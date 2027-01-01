@@ -215,6 +215,41 @@ function escapeNew(text) {
   return text.split('\n').map(esc).join('\\P');
 }
 
+const scaledText = new WeakMap();   // text object → { k, mt }: a picture asks for the same one again and again
+const times = (v, k) => { const n = parseFloat((parseFloat(v) * k).toPrecision(12)); return Number.isFinite(n) ? n.toFixed(12).replace(/\.?0+$/, '') : v; };
+/**
+ * The codes of `e` (a text object with `mt`) for a copy of it k times as large: the heights, indents and tab stops that count in drawing units
+ * grow along. Those in text heights (\H2x, and everything after \px) stay.
+ */
+export function scaledCodes(e, k) {
+  const raw = e.mt;
+  if (k === 1 || !(k > 0) || typeof raw !== 'string' || !/\\[Hhp]/.test(raw)) return raw;
+  const hit = scaledText.get(e);
+  if (hit && hit.k === k && hit.raw === raw) return hit.mt;
+  let px = false, mt = '';
+  const stack = [];
+  for (const t of tokenize(raw)) {
+    let src = t.src;
+    if (t.kind === 'open') stack.push(px);
+    else if (t.kind === 'close') { if (stack.length) px = stack.pop(); }
+    else if (t.kind === 'code' && /^\\[Hh]/.test(src)) { if (!/x;$/i.test(src)) src = src.slice(0, 2) + times(src.slice(2, -1), k) + ';'; }
+    else if (t.kind === 'code' && src[1] === 'p') {
+      if (src[2] === 'x') px = true;
+      let tabs = false;
+      if (!px) src = '\\p' + src.slice(2, -1).split(',').map((part) => {
+        const m = /^([ilr]|t[a-z]?)(-?[\d.]+)$/.exec(part);
+        if (m) { tabs = m[1][0] === 't'; return m[1] + times(m[2], k); }
+        if (tabs && /^-?[\d.]+$/.test(part)) return times(part, k);   // one more tab stop
+        tabs = false;
+        return part;
+      }).join(',') + ';';
+    }
+    mt += src;
+  }
+  scaledText.set(e, { k, raw, mt });
+  return mt;
+}
+
 /** The style `st` as the h multiplier of the entity's height h (abs sizes are in drawing units). */
 export const heightFactor = (st, h) => (st?.h ? (st.h.rel ?? (h > 0 ? st.h.abs / h : 1)) : 1);
 

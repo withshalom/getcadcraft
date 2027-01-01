@@ -17,6 +17,7 @@
  */
 
 import { TAU, mApply, mMul, mSimilar, mDet, insertMatrix, normAngle, bulgeArc } from './geom.js';
+import { scaledCodes } from './mtext.js';
 
 const near0 = (v) => Math.abs(v) < 1e-12;
 const unit = (v) => { const l = Math.hypot(v.x, v.y, v.z); return l > 0 ? { x: v.x / l, y: v.y / l, z: v.z / l } : null; };
@@ -136,7 +137,7 @@ export function toPlan(e, m, opt = {}) {
       const hk = Math.abs(d.x * up.y - d.y * up.x) / dl;   // the height across the new direction
       // mirrored text (seen from below) stays readable, as a mirror leaves it (MIRRTEXT 0): turned round if it reads right to left
       if (det < 0 && Math.cos(rot) < -1e-9) rot += Math.PI;
-      return { ...e, x: a.x, y: a.y, rot: normAngle(rot), h: e.h * hk, ...(hk > 0 && Math.abs(dl / hk - 1) > 1e-9 ? { wf: (e.wf || 1) * dl / hk } : {}), ...(e.ww ? { ww: e.ww * dl } : {}) };
+      return { ...e, x: a.x, y: a.y, rot: normAngle(rot), h: e.h * hk, ...(hk > 0 && Math.abs(dl / hk - 1) > 1e-9 ? { wf: (e.wf || 1) * dl / hk } : {}), ...(e.ww ? { ww: e.ww * dl } : {}), ...(e.mt ? { mt: scaledCodes(e, hk) } : {}) };
     }
     case 'insert': {
       const blk = opt.blocks?.get?.(e.block);

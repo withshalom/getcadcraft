@@ -17,7 +17,7 @@ import { wireBoxPrims } from './acis-plan.js';   // sg-2323: the plan wireframe 
 import { bpParts } from './blockparams.js';   // 0.10 SU.1804: the objects one reference shows
 import { leaderGeometry, leaderStyle, leaderExtrasTx, leaderStretchMore } from './leader.js';   // ORS.15: + extra leader lines, block content
 import { advance, advanceIn, avgCharOf, bearingsOf, capOf, fontName, inkRise } from './font.js';
-import { richOf, heightFactor, hasFormatting, plainOf } from './mtext.js';
+import { richOf, heightFactor, hasFormatting, plainOf, scaledCodes } from './mtext.js';
 import { lineDirs, bidiRuns } from './bidi-text.js';   // ORS.17: right-to-left text
 import { viewportOutline } from './vpclip.js';   // ORS.16: a clipped viewport's outline (that file imports nothing)
 import { turnGradient } from './hatch-gradient.js';   // ORS.7: a gradient fill's angle turns with its hatch (that file imports only i18n.js)
@@ -1351,7 +1351,7 @@ export function txEntity(e, m) {
         rot = Math.atan2(m[1], m[0]) - (e.rot || 0);
         if (Math.cos(rot) < -1e-9) rot += Math.PI;
       }
-      return { ...e, x: a.x, y: a.y, h: e.h * sim.s, rot: normAngle(rot), ...(e.ww ? { ww: e.ww * sim.s } : {}) };
+      return { ...e, x: a.x, y: a.y, h: e.h * sim.s, rot: normAngle(rot), ...(e.ww ? { ww: e.ww * sim.s } : {}), ...(e.mt && Math.abs(sim.s - 1) > 1e-9 ? { mt: scaledCodes(e, sim.s) } : {}) };
     }
     case 'tolerance': {   // MW.1342: moved like text; scaled, its style's sizes grow; mirrored it stays readable
       const a = sim.flip ? fcfMirror(e, P) : { ...P(e.x, e.y), rot: (e.rot || 0) + sim.rot };

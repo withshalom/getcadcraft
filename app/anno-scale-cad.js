@@ -40,6 +40,7 @@
  */
 import { rescale, validRatio, modelHeight, cleanStandard, KINDS } from './annoscale.js';
 import { officeTextHeight } from './office-cad.js';   // 0.11 BK.181
+import { scaledCodes } from './mtext.js';
 import { mmPerDrawingUnit } from './units.js';
 import { DIM_DEFAULTS } from './dims.js';
 import { nOf } from './sheets.js';   // ORS.26: a viewport's scale as people read it
@@ -66,6 +67,7 @@ function resized(e, from, to) {
   if (e.type === 'text') {
     const n = { ...e, h: rescale(e.h, from, to) };
     if (e.ww > 0) n.ww = rescale(e.ww, from, to);
+    if (e.mt && e.h > 0) n.mt = scaledCodes(e, n.h / e.h);
     return n;
   }
   const sc = Number.isFinite(e.st?.scale) && e.st.scale > 0 ? e.st.scale : DIM_DEFAULTS.scale || 1;

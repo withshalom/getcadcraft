@@ -30,6 +30,7 @@
 import { evaluateVars, nameProblem, setVar, removeVar, usesOf, LIMITS as PLIM } from './params.js';
 import { parse, evaluate, formatNumber, literal } from './expr.js';
 import * as PB from './paramblock.js';
+import { scaledCodes } from './mtext.js';
 import { txEntity, stretchEntity, mTranslate, mRotate, mScale, mAbout, mMirror, normAngle, insertMatrix, mInverse, mApply } from './geom.js';   // used inside functions only (geom.js imports this file)
 
 export const KINDS = ['number', 'length', 'angle', 'count', 'yesno'];
@@ -114,7 +115,7 @@ function bpTx(e, m, { dr = 0, s = 1, th2 = null } = {}) {
   if (e.type === 'text') {
     let rot = th2 === null ? (e.rot || 0) + dr : th2 - (e.rot || 0);
     if (th2 !== null && PB.sinCos(normAngle(rot))[1] < -1e-9) rot += Math.PI;   // mirrored text stays readable (MIRRTEXT 0), as txEntity does
-    return { ...e, x: a.x, y: a.y, h: e.h * s, rot: normAngle(rot), ...(e.ww ? { ww: e.ww * s } : {}) };
+    return { ...e, x: a.x, y: a.y, h: e.h * s, rot: normAngle(rot), ...(e.ww ? { ww: e.ww * s } : {}), ...(e.mt ? { mt: scaledCodes(e, s) } : {}) };
   }
   const rot = th2 === null ? (e.rot || 0) + dr : th2 + Math.PI - (e.rot || 0);   // insert
   return { ...e, x: a.x, y: a.y, rot: normAngle(rot), sx: (e.sx ?? 1) * s * (th2 === null ? 1 : -1), sy: (e.sy ?? 1) * s };
