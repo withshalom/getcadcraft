@@ -100,6 +100,10 @@ export const SYSVARS = new Map(Object.entries({
   DIMLFAC: dimVar('lfac', 1, { test: (v) => v !== 0 }),
   DIMFXL: dimVar('fxl', 1),
   DIMFXLON: dimVar('fxlon', false, { bool: true, int: true, test: (v) => v === 0 || v === 1 }),
+  ATTMODE: {   // ATTDISP (attdisp-cmd.js)
+    get: (h) => I(h.doc.blocks.attmode),
+    set: (h, raw) => { const v = vnum(raw); if (v !== 0 && v !== 1 && v !== 2) return bad(); if (v !== h.doc.blocks.attmode) h.doc.change('SETVAR', () => h.doc.setMeta({ attmode: v === 1 ? undefined : v })); return true; },
+  },
   DIMCEN: dimVar('cen', 2.5, { test: () => true }),   // s-3259: center mark size; below 0 = with center lines, 0 = no mark
   AREA: { get: (h) => h.engine.areaResult?.area ?? 0 },   // s-3259: what AREA measured last
   PERIMETER: { get: (h) => h.engine.areaResult?.perimeter ?? 0 },

@@ -1994,14 +1994,14 @@ export class View {
         if (nb && !nb.bp && depth < 16 && blockChildBoxes(nb, blocks)) {
           const m = mMul(M, insertMatrix(c, nb));
           walk(nb, m, depth + 1);
-          for (const t of attrTexts(c, nb)) this.traceLocal(ctx, t, m);
+          for (const t of attrTexts(c, nb, blocks.attmode)) this.traceLocal(ctx, t, m);
         } else this.traceLocal(ctx, c, M);
       }
       if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) this.tracePrim(ctx, p, M);
     };
     const M = mMul(S, insertMatrix(e, blk));
     walk(blk, M, 0);
-    for (const t of attrTexts(e, blk)) this.traceLocal(ctx, t, M);
+    for (const t of attrTexts(e, blk, blocks.attmode)) this.traceLocal(ctx, t, M);
     return true;
   }
   /**

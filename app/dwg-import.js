@@ -412,6 +412,7 @@ function* importSteps(db, { versionTag = '' } = {}) {
     linetypes, ...(geoRead.geo ? { geo: geoRead.geo } : {}), ...(oleKept.length ? { ole: oleKept } : {}), ...(olePictures.size ? { pictures: [...olePictures.values()] } : {}), ...(solidsKept.length ? { solids: solidsKept } : {}),
     meta: { version: versionTag, release: VERSIONS[versionTag] || '', units: UNITS[H.INSUNITS] || '', ...(H.INSBASE && Number.isFinite(H.INSBASE.x) ? { insbase: { x: H.INSBASE.x, y: H.INSBASE.y || 0 } } : {}),
       ...(H.LTSCALE > 0 && H.LTSCALE !== 1 ? { ltscale: H.LTSCALE } : {}),
+      ...(H.ATTMODE === 0 || H.ATTMODE === 2 ? { attmode: H.ATTMODE } : {}),   // ATTDISP
       ...(H.PSLTSCALE === 1 || H.PSLTSCALE === true ? { psltscale: 1 } : {}),   // a viewport draws the model's dashes at their size on paper (walk.js vpLtScale)
       ...wipeFrameMeta(db),   // MW.337: the file's wipeout frame setting
       ...(H.FILLMODE === 0 || H.FILLMODE === false ? { fillmode: 0 } : {}),   // ORS2.6: fills off (fillmode.js)

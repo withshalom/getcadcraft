@@ -223,7 +223,7 @@ function textQuads(o, blocks, place, depth, out) {
     if (!blk) return out;
     const m = insertMatrix(o, blk), inner = (p) => place(mApply(m, p));
     for (const c of (blk.bp ? bpParts(blk, o.bp) : blk.entities)) textQuads(c, blocks, inner, depth + 1, out);
-    for (const t of attrTexts(o, blk)) out.push(textCorners(t).map(inner));
+    for (const t of attrTexts(o, blk, blocks.attmode)) out.push(textCorners(t).map(inner));
   }
   return out;
 }

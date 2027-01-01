@@ -323,6 +323,7 @@ export function readDxf(text) {
         else if (varName === '$DWGCODEPAGE' && c === 3) dxfCodepage = v.trim();
         else if (varName === '$INSUNITS' && c === 70) out.meta.units = UNITS[+v] || '';
         else if (varName === '$LTSCALE' && c === 40 && parseFloat(v) > 0 && parseFloat(v) !== 1) out.meta.ltscale = parseFloat(v);
+        else if (varName === '$ATTMODE' && c === 70 && (+v === 0 || +v === 2)) out.meta.attmode = +v;   // ATTDISP
         else if (varName === '$PSLTSCALE' && c === 70 && +v === 1) out.meta.psltscale = 1;   // dashes in a viewport at their size on paper (walk.js vpLtScale)
         else if (varName === '$FILLMODE' && c === 70 && +v === 0) out.meta.fillmode = 0;   // ORS2.6: fills off (fillmode.js)
         else if (varName === '$LWDISPLAY' && c === 290) out.meta.lwdisplay = +v ? 1 : 0;   // the drawing's own lineweight display (lwdisplay.js)
@@ -1397,6 +1398,7 @@ export function writeDxf(doc, opts = {}) {
   if (doc.current.layer && doc.layers.has(doc.current.layer) && doc.current.layer !== '0') { w(9, '$CLAYER'); w(8, layerName(doc.current.layer)); }   // FX.840: the current layer
   if (doc.current.dimstyle && !/^standard$/i.test(doc.current.dimstyle)) { w(9, '$DIMSTYLE'); w(2, r12Name(doc.current.dimstyle)); }   // the current dimension style (sg-2173)
   if (doc.meta.ltscale > 0 && doc.meta.ltscale !== 1) { w(9, '$LTSCALE'); w(40, f(doc.meta.ltscale)); }
+  if (doc.blocks.attmode !== 1) { w(9, '$ATTMODE'); w(70, doc.blocks.attmode); }
   if (doc.meta.fillmode === 0) { w(9, '$FILLMODE'); w(70, 0); }   // ORS2.6 (fillmode.js): fills off
   if (unitCode(doc.meta.units)) { w(9, '$INSUNITS'); w(70, unitCode(doc.meta.units)); }
   if (doc.ucs) {   // the current UCS (DR.8)

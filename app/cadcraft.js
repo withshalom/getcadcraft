@@ -151,6 +151,7 @@ import './objectscale-cmd.js';   // ORS.26: OBJECTSCALE, ANNOALLVISIBLE (annotat
 import './leader-cmd.js';   // MW.1204: LEADER
 import './mleaderstyle-cmd.js';   // MW.1204: MLEADERSTYLE
 import './mleader-edit-cmd.js';   // ORS.15: MLEADEREDIT, MLEADERALIGN, MLEADERCOLLECT, MLEADER block content
+import './attdisp-cmd.js';   // ATTDISP
 import './dims-ors-cmd.js';   // ORS.6: DIMORDINATE, DIMARC, DIMJOGGED, DIMJOGLINE, QDIM, DIMBREAK, DIMSPACE, DIMINSPECT, DIMOVERRIDE, DIMREASSOCIATE, CENTERMARK, CENTERLINE
 import { installArrays } from './arrays-cmd.js';   // ORS.2: ARRAYPATH, ARRAYEDIT, ARRAYCLOSE, arrays that stay editable
 import { installConic } from './conic-cmd.js';   // DC.122: CONIC, Properties › Conic arc, its grips

@@ -109,6 +109,8 @@ export class Doc {
     this.dimStyles = new Map();     // name → st — a file's named dimension styles (DIMSTYLE table; a dimension's `dimstyle` names one)
     this.blocks = new Map();        // name → { name, base:{x,y}, entities[], attdefs?[] }  (attributes: geom.attrTexts)
     // blocks.gen: changes whenever a block is set or removed or the drawing changes, so what is kept per block (geom.js blockBox) is checked once per change, not on every pointer move
+    // blocks.attmode: which attributes of block references are drawn (ATTDISP; geom.js attrTexts): 0 none, 1 the visible ones, 2 all. `of` = the Doc that holds the table now (swapContent)
+    Object.defineProperties(this.blocks, { of: { value: this, writable: true }, attmode: { get() { const m = this.of.meta?.attmode; return m === 0 || m === 2 ? m : 1; } } });
     { let n = 0; const m = this.blocks; for (const k of ['set', 'delete', 'clear']) { const f = m[k]; m[k] = function (...a) { n++; return f.apply(this, a); }; } Object.defineProperty(m, 'gen', { get: () => this.version + ':' + n }); }
     this.ole = [];                  // OLE objects a DWG held that CadCraft does not show: [{ layer, flags, mode, data (base64) }], written back on save (0.7 D7.23, ole.js)
     this.solids = [];               // other programs' 3D solids (ACIS): [{ type, layer, color, acis }], shown read-only on the 3D tab, written back on save (0.7 D7.25, acis-cad.js)
@@ -211,6 +213,7 @@ export class Doc {
       if (k === 'listeners' || k === 'onNote') continue;
       const a = this[k]; this[k] = other[k]; other[k] = a;
     }
+    this.blocks.of = this; other.blocks.of = other;
     if (this._m3d) this._m3d.doc = this;
     if (other._m3d) other._m3d.doc = other;
     this.liveHook?.moved(this); other.liveHook?.moved(other);

@@ -300,7 +300,7 @@ export function fieldMarks(doc, { max = 2000 } = {}) {
     if (e.type !== 'insert') continue;
     if (e.xd[FIELD_APP]) {
       const live = attrFieldsOf(e), blk = doc.blocks.get(e.block);
-      if (blk && Object.keys(live).length) for (const tx of attrTexts(e, blk)) if (tx.tag in live) out.push(textCorners(tx));
+      if (blk && Object.keys(live).length) for (const tx of attrTexts(e, blk, doc.blocks.attmode)) if (tx.tag in live) out.push(textCorners(tx));
     }
     const rec = tableOf(e, doc);
     if (rec && JSON.stringify(rec.cells).includes('%<')) {

@@ -270,7 +270,7 @@ export function* walkSteps(doc, entities, out, { m = null, plot = false, frozen 
           // the block, then its attributes (visible ones with a value; same layer and colour rules)
           bsol = blk.solids?.length ? blk.solids : null;   // sg-2323
           const ents = blk.bp ? bpParts(blk, e.bp) : blk.entities;   // 0.10 SU.1804: several visibility parameters
-          parts = blk.attdefs?.length || e.attrs ? [...ents, ...attrTexts(e, blk)] : ents;
+          parts = blk.attdefs?.length || e.attrs ? [...ents, ...attrTexts(e, blk, doc.blocks.attmode)] : ents;
           ents0 = ents; att0 = parts === ents ? [] : parts.slice(ents.length);
           const im = insertMatrix(e, blk);
           m2 = mm ? mMul(mm, im) : im;

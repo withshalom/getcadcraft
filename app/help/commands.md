@@ -1010,6 +1010,10 @@ Aliases: `ATT`, `DDATTDEF`, `-ATTDEF`; or {{ui:Blocks}} › {{ui:More}} › {{ui
 
 `EATTEDIT` (`DDATTE`, or double-click a reference with attributes; {{ui:Blocks}} › {{ui:More}} › {{ui:Edit attributes}}): `Select a block reference with attributes`, then the {{ui:Edit attributes}} dialog. `ATTEDIT` (`ATE`, `-ATTEDIT`): the same reference, then `<prompt> (<TAG>) <value>` for each attribute; {{key:Enter}} keeps a value. See [Attributes](topic:attributes#see-and-change-the-values).
 
+### ATTDISP
+
+`Enter attribute visibility setting [Normal/ON/OFF] <Normal>`: which attributes of block references you see. `ON` shows the invisible ones too, `OFF` shows none, `Normal` shows each as it was made. It is a setting of the drawing, saved with it (the variable `ATTMODE`: 1, 2 or 0), and printing follows it. An attribute without a value, or one that the state of a dynamic block hides, stays hidden.
+
 ### ATTSYNC
 
 `Update the attributes of which block's references [Name/Select/All] <Select>`. Values kept; new attributes get their default, removed ones go, placements reset.

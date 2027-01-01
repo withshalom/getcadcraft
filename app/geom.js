@@ -146,7 +146,7 @@ export function prims(e, blocks = null, depth = 0) {
       for (const c of (blk.bp ? bpParts(blk, e.bp) : blk.entities)) for (const p of prims(c, blocks, depth + 1)) out.push(...txPrim(p, m));
       if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) out.push(...txPrim(p, m));
       // attribute text counts for picking and bounds, not for snaps
-      for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const q of txPrim(p, m)) out.push({ ...q, box: true });
+      for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, m)) out.push({ ...q, box: true });
       return out;
     }
     case 'dim': {
@@ -604,9 +604,13 @@ export const normTag = (t) => String(t ?? '').trim().toUpperCase().replace(/\s+/
  * Invisible attributes and empty values are left out unless `all`. So are the attributes a dynamic block's visibility state
  * hides (attdefHidden; 0.6.1 FIX-061-DYN-ATTRS): their values stay on the reference, and with `all` they come out marked
  * `hidden` (writers flag them invisible) — switching back to a state that shows them shows their values again.
+ * What draws, picks or measures a reference gives the drawing's ATTMODE for `all` (doc.blocks.attmode: 0 none, 1 or nothing as said above,
+ * 2 the invisible ones too).
  */
 export function attrTexts(e, blk, all = false) {
-  const out = [];
+  const out = [], shown = all === 2;   // ATTDISP On
+  if (all === 0) return out;
+  if (typeof all === 'number') all = false;
   if (!e.attrs && !blk?.attdefs?.length) return out;
   const vals = e.attrs || {};
   const has = (t) => Object.prototype.hasOwnProperty.call(vals, t);
@@ -617,8 +621,8 @@ export function attrTexts(e, blk, all = false) {
       para = { ml: true, ...(coded ? { mt: s } : {}), ...(def.ww > 0 ? { ww: def.ww } : {}), ...(def.ls ? { ls: def.ls } : {}) };
       if (coded) s = plainOf(s);
     }
-    if (!d || (!all && (d.invisible || hidden || !s.trim()))) return;
-    out.push({ type: 'text', layer: d.layer ?? '0', color: d.color ?? null, ...(d.bookColor ? { bookColor: d.bookColor } : {}), x: +d.x || 0, y: +d.y || 0, h: d.h > 0 ? d.h : 2.5, rot: d.rot || 0, ha: d.ha || 'left', va: d.va || 'baseline', wf: d.wf || 1, s, tag, ...para, ...(d.invisible ? { invisible: true } : {}), ...(hidden ? { hidden: true } : {}) });
+    if (!d || (!all && ((d.invisible && !shown) || hidden || !s.trim()))) return;
+    out.push({ type: 'text', layer: d.layer ?? '0', color: d.color ?? null, ...(d.bookColor ? { bookColor: d.bookColor } : {}), x: +d.x || 0, y: +d.y || 0, h: d.h > 0 ? d.h : 2.5, rot: d.rot || 0, ha: d.ha || 'left', va: d.va || 'baseline', wf: d.wf || 1, s, tag, ...para, ...(d.invisible && !shown ? { invisible: true } : {}), ...(hidden ? { hidden: true } : {}) });
   };
   const seen = new Set();
   (blk?.attdefs || []).forEach((d, j) => {
@@ -763,7 +767,7 @@ export function entityBounds(e, blocks) {
       const m = insertMatrix(e, blk);
       for (const c of (blk.bp ? bpParts(blk, e.bp) : blk.entities)) for (const p of prims(c, blocks, 1)) for (const q of txPrim(p, m)) primBounds(q, b);
       if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) for (const q of txPrim(p, m)) primBounds(q, b);
-      for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
+      for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
     }
     if (!validBounds(b)) growPt(b, e.x, e.y);
     return b;
@@ -790,14 +794,14 @@ export function* entityBoundsSteps(e, blocks) {
         for (const x of bb.extBoxes) corners(x);
         if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) for (const q of txPrim(p, m)) primBounds(q, b);
       }
-      for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
+      for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
       if (!validBounds(b)) growPt(b, e.x, e.y);
       return b;
     }
     let n = 0;
     for (const c of (blk.bp ? bpParts(blk, e.bp) : blk.entities)) { for (const p of prims(c, blocks, 1)) for (const q of txPrim(p, m)) primBounds(q, b); if (++n % 256 === 0) yield; }
     if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) for (const q of txPrim(p, m)) primBounds(q, b);
-    for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
+    for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, m)) primBounds(q, b);
   }
   if (!validBounds(b)) growPt(b, e.x, e.y);
   return b;
@@ -811,7 +815,7 @@ export function distToEntity(e, q, blocks) {
   if (e.type === 'hatch' && e.loops.some((l) => pointInFlat(q, l))) return 0;
   if (e.type === 'insert' && e.attrs) {   // a click on an attribute's text picks its reference
     const blk = blocks?.get(e.block);
-    if (blk) { const m = insertMatrix(e, blk); if (attrTexts(e, blk).some((t) => pointInPoly(q, textCorners(txEntity(t, m))))) return 0; }
+    if (blk) { const m = insertMatrix(e, blk); if (attrTexts(e, blk, blocks?.attmode).some((t) => pointInPoly(q, textCorners(txEntity(t, m))))) return 0; }
   }
   if (e.type === 'insert') return distInsert(e, q, blocks, Infinity, 0);
   let best = Infinity;
@@ -855,7 +859,7 @@ function distFlat(e, blk, box, M, q, blocks, best, depth) {
     for (const p of prims(c, blocks, depth + 1)) for (const t of txPrim(p, M)) best = Math.min(best, distToPrim(t, q));
   }
   if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) for (const t of txPrim(p, M)) best = Math.min(best, distToPrim(t, q));
-  for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const r of txPrim(p, M)) best = Math.min(best, distToPrim(r, q));
+  for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const r of txPrim(p, M)) best = Math.min(best, distToPrim(r, q));
   return best;
 }
 /** distBlock: a block with more parts than this measures them through a grid of their boxes (boxGrid), not one by one. */
@@ -933,7 +937,7 @@ function distBlock(e, blk, M, q, blocks, best, depth) {
     for (const [d, i] of order) { if (d >= best) break; measure(i); }
   }
   if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) for (const t of txPrim(p, M)) best = Math.min(best, distToPrim(t, q));
-  for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const r of txPrim(p, M)) best = Math.min(best, distToPrim(r, q));
+  for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const r of txPrim(p, M)) best = Math.min(best, distToPrim(r, q));
   return best;
 }
 /**
@@ -951,7 +955,7 @@ export function primsNear(e, blocks, q, r, depth = 0) {
   const qb = mApply(inv, q), rb = r * Math.SQRT2 / sc, out = [];   // r√2: a snap keeps points in the square of side 2r
   blk.entities.forEach((c, i) => { if (boxDist(box.boxes[i], qb) <= rb) for (const p of primsNear(c, blocks, qb, r / sc, depth + 1)) out.push(...txPrim(p, m)); });
   if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) out.push(...txPrim(p, m));
-  for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const r2 of txPrim(p, m)) out.push({ ...r2, box: true });
+  for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const r2 of txPrim(p, m)) out.push({ ...r2, box: true });
   return out;
 }
 /** The scale of a matrix that only turns, mirrors, moves and scales evenly; null for any other. */
@@ -974,7 +978,7 @@ const blockBoxes = new WeakMap();
 function blockBox(blk, blocks, depth) {
   if (depth > 16 || blk.bp) return null;
   const hit = blockBoxes.get(blk), gen = blocks?.gen;
-  if (hit && hit.ents === blk.entities && hit.n === blk.entities.length && hit.blocks === blocks) {
+  if (hit && hit.ents === blk.entities && hit.n === blk.entities.length && hit.blocks === blocks && hit.attmode === blocks?.attmode) {
     if (gen !== undefined && hit.gen === gen) return hit;   // checked since the drawing last changed (doc.js blocks.gen): not again on every pointer move
     if (hit.deps.every(([n, o]) => blocks.get(n) === o && blockBox(o, blocks, depth + 1))) { hit.gen = gen; return hit; }
   }
@@ -993,7 +997,7 @@ function blockBox(blk, blocks, depth) {
         const moved = (ib) => {
           const r = emptyBounds();
           if (validBounds(ib)) for (const [x, y] of [[ib.minX, ib.minY], [ib.maxX, ib.minY], [ib.maxX, ib.maxY], [ib.minX, ib.maxY]]) { const p = mApply(mm, { x, y }); growPt(r, p.x, p.y); }
-          for (const t of attrTexts(c, nb)) for (const p of prims(t)) for (const q of txPrim(p, mm)) primBounds(q, r);
+          for (const t of attrTexts(c, nb, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, mm)) primBounds(q, r);
           return r;
         };
         b = moved(inner.all);
@@ -1008,7 +1012,7 @@ function blockBox(blk, blocks, depth) {
     if (validBounds(eb)) { growPt(ext, eb.minX, eb.minY); growPt(ext, eb.maxX, eb.maxY); }
   }
   if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) { primBounds(p, all); primBounds(p, ext); }
-  const out = { ents: blk.entities, n: blk.entities.length, blocks, deps, boxes, all, extBoxes, ext, open, gen: blocks?.gen };
+  const out = { ents: blk.entities, n: blk.entities.length, blocks, deps, boxes, all, extBoxes, ext, open, gen: blocks?.gen, attmode: blocks?.attmode };
   blockBoxes.set(blk, out);
   return out;
 }
@@ -1596,7 +1600,7 @@ function primsReached(e, blocks, meets, depth = 0) {
     if (endless(c, blocks) || !validBounds(b) || inner(b, c.r)) for (const p of primsReached(c, blocks, inner, depth + 1)) out.push(...txPrim(p, m));
   });
   if (blk.solids?.length) for (const p of wireBoxPrims(blk.solids)) out.push(...txPrim(p, m));
-  for (const t of attrTexts(e, blk)) for (const p of prims(t)) for (const q of txPrim(p, m)) out.push({ ...q, box: true });
+  for (const t of attrTexts(e, blk, blocks?.attmode)) for (const p of prims(t)) for (const q of txPrim(p, m)) out.push({ ...q, box: true });
   return out;
 }
 

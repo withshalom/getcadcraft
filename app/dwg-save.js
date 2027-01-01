@@ -838,6 +838,7 @@ function* saveSteps(doc, { version = '2000', created = new Date(), modelOnly = f
   // name the writer knows makes no linetype; it only tells which one the handle means
   for (const [name, lh] of ltHandles) if (!ltNamesOut.includes(name)) linetypes.push({ name, handle: lh });
   if (doc.meta.ltscale > 0 && doc.meta.ltscale !== 1) header.LTSCALE = doc.meta.ltscale;
+  header.ATTMODE = doc.blocks.attmode ?? 1;   // ATTDISP
   header.PSLTSCALE = doc.meta.psltscale === 1 ? 1 : 0;   // dashes in a viewport as CadCraft draws them: at their size on paper only when the drawing says so (walk.js vpLtScale)
   if (doc.meta.fillmode === 0) header.FILLMODE = 0;   // ORS2.6 (fillmode.js): fills off
   if (doc.current.layer && layers.some((l) => l.name === doc.current.layer)) header.CLAYER = doc.current.layer;   // FX.840: the current layer

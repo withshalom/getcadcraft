@@ -16,7 +16,7 @@ The few that are not the same, or not built:
 - {{cmd:TABLE}}, {{cmd:XREF}}, {{cmd:SPLINE}} and {{cmd:WBLOCK}} are built.
 - A routine's own commands (AutoLISP `C:NAME`) show up after you load it with {{cmd:APPLOAD}}; they are not listed here.
 
-## All commands (546)
+## All commands (547)
 
 | Command | Short names | What it does |
 |---|---|---|
@@ -42,6 +42,7 @@ The few that are not the same, or not built:
 | `ARRAYRECT` |  | Copies in rows and columns |
 | `ASBUILT` | `ASB` | ASBUILT reads the as-built points a crew measured (CSV / TXT, as EXPORTPOINTS writes) and compares them with the drawing’s points: within or outside the tolerance, not measured, extra. Marks them on the layer AS-BUILT and downloads a CSV report. |
 | `ATTDEF` | `ATT`, `DDATTDEF`, `-ATTDEF` | Define an attribute (a tag a block asks a value for) to put in a block (ATT) |
+| `ATTDISP` |  | Show all block attributes, none, or each as it was made |
 | `ATTEDIT` | `ATE`, `-ATTEDIT` | Edit a block reference's attribute values on the command line, one after another (Enter keeps a value) |
 | `ATTIN` |  | Read a text file written by ATTOUT (or edited in a spreadsheet) and set the attribute values it holds, matching blocks by handle |
 | `ATTOUT` |  | Write the attribute values of block references to a text file, one line per block, to edit in a spreadsheet and read back with ATTIN |
